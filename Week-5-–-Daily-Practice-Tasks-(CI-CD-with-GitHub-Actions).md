@@ -116,6 +116,8 @@ strategy:
 we can confirm the workflow runs once for each version by checking the 'GitHub Actions' run results. <br />
 for example in my case: https://github.com/snir1551/DevOps-Linux/actions/runs/15452153050/job/43496762587
 
+
+
 ----------------------------------------------------------------------------------------------------------------------
 
 In the backend job, we add a step to upload the test log file as an artifact:
@@ -145,8 +147,9 @@ In the backend job, we add a step to upload the test log file as an artifact:
         curl --fail http://localhost:3000 || echo "Service check failed on localhost:3000"
 ```
 
-we can download an artifact zip file from the link above, and see it has 'test-report.txt' file inside of it.
+we can download an artifact zip file from the link above, and see it has 'test-report.txt' file inside of it. <br />
 we validate availability with curl -I http://localhost:3000.
+
 ----------------------------------------------------------------------------------------------------------------------
 
 ### Task 5 – Slack/Discord Integration 
