@@ -47,7 +47,7 @@
           - main
      pull_request:
     ```
-
+----------------------------------------------------------------------------------------------------------------------
 
 ### Task 2 – Basic CI Pipeline for Testing 
 
@@ -96,7 +96,9 @@ jobs:
       run: npm test
 
 ```
+----------------------------------------------------------------------------------------------------------------------
 
+1. modifying the ci.yml file to include a matrix strategy:
 
 ### Task 3 – Matrix Strategy
 
@@ -111,8 +113,14 @@ strategy:
         node-version: ${{ matrix.node-version }}
 ```
 
+we can confirm the workflow runs once for each version by checking the 'GitHub Actions' run results.
+for example in my case: 
 
-### Task 4 – Matrix Strategy
+----------------------------------------------------------------------------------------------------------------------
+
+In the backend job, we add a step to upload the test log file as an artifact:
+
+### Task 4 – Artifacts and Post-job Monitoring 
 
 ```
     - name: Run Tests
@@ -137,3 +145,207 @@ strategy:
         curl --fail http://localhost:3000 || echo "Service check failed on localhost:3000"
 ```
 
+----------------------------------------------------------------------------------------------------------------------
+
+### Task 5 – Slack/Discord Integration 
+
+1. Integrate the workflow with Slack (i chose Slack)
+2. Store the webhook URL in the GitHub repo secrets (SLACK_WEBHOOK_URL).
+3. Add a Slack notification step to the workflow:
+add to the yml for slack:
+
+```
+- name: Notify Slack on Success
+      if: success()
+      uses: slackapi/slack-github-action@v1.25.0
+      with:
+        payload: |
+          {
+            "text": " *Job `${{ github.job }}` succeeded!*\n• Repo: `${{ github.repository }}`\n• Branch: `${{ github.ref_name }}`\n• Actor: `${{ github.actor }}`"
+          }
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+    - name: Notify Slack on Failure
+      if: failure()
+      uses: slackapi/slack-github-action@v1.25.0
+      with:
+        payload: |
+          {
+            "text": " *Job `${{ github.job }}` failed!*\n• Repo: `${{ github.repository }}`\n• Branch: `${{ github.ref_name }}`\n• Actor: `${{ github.actor }}`"
+          }
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+```
+
+----------------------------------------------------------------------------------------------------------------------
+
+### Task 6 – Combined Frontend and Backend CI/CD
+
+1. created simple backend and frontend folder and files
+2. enhanced the yml, this is the final yml file:
+
+```
+
+name: CI Pipeline
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - "**"
+        
+  
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [18, 20]
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v3
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: ${{ matrix.node-version }}
+
+    - name: Check Node.js Version
+      run: node --version
+
+    - name: Install Dependencies
+      working-directory: week5_practice/backend
+      run: npm install
+
+    - name: Run Tests
+      working-directory: week5_practice/backend
+      run: npm test -- --no-color > test-report.txt
+
+    - name: Upload Backend Test Report
+      uses: actions/upload-artifact@v4
+      with:
+        name: backend-test-report-${{ matrix.node-version }}
+        path: week5_practice/backend/test-report.txt
+
+    - name: Start App on Port 3001
+      working-directory: week5_practice/backend
+      run: |
+        npm run start &
+        echo "Waiting for server..."
+        sleep 5
+
+    - name: Check Service Availability (localhost:3001)
+      run: |
+        curl --fail http://localhost:3001 || echo "Service check failed on localhost:3001"
+
+
+    - name: Notify Slack on Success
+      if: success()
+      uses: slackapi/slack-github-action@v1.25.0
+      with:
+        payload: |
+          {
+            "text": " *Job `${{ github.job }}` succeeded!*\n• Repo: `${{ github.repository }}`\n• Branch: `${{ github.ref_name }}`\n• Actor: `${{ github.actor }}`"
+          }
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+    - name: Notify Slack on Failure
+      if: failure()
+      uses: slackapi/slack-github-action@v1.25.0
+      with:
+        payload: |
+          {
+            "text": " *Job `${{ github.job }}` failed!*\n• Repo: `${{ github.repository }}`\n• Branch: `${{ github.ref_name }}`\n• Actor: `${{ github.actor }}`"
+          }
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+    - name: Slack Manual Test
+      uses: slackapi/slack-github-action@v1.25.0
+      with:
+        payload: '{"text": " This is a manual Slack test from Snir!"}'
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+  frontend:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [18, 20]
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v3
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: ${{ matrix.node-version }}
+
+    - name: Check Node.js Version
+      run: node --version
+
+    - name: Install Dependencies
+      working-directory: week5_practice/frontend
+      run: npm install
+
+    - name: Run Tests
+      working-directory: week5_practice/frontend
+      run: npm test -- --no-color > test-report.txt
+
+    - name: Upload Frontend Test Report
+      uses: actions/upload-artifact@v4
+      with:
+        name: frontend-test-report-${{ matrix.node-version }}
+        path: week5_practice/frontend/test-report.txt
+
+    - name: Start App on Port 3000
+      working-directory: week5_practice/frontend
+      run: |
+        npm run start &
+        echo "Waiting for server..."
+        sleep 5
+
+    - name: Check Service Availability (localhost:3000)
+      run: |
+        curl --fail http://localhost:3000 || echo "Service check failed on localhost:3000"
+
+
+    - name: Notify Slack on Success
+      if: success()
+      uses: slackapi/slack-github-action@v1.25.0
+      with:
+        payload: |
+          {
+            "text": " *Job `${{ github.job }}` succeeded!*\n• Repo: `${{ github.repository }}`\n• Branch: `${{ github.ref_name }}`\n• Actor: `${{ github.actor }}`"
+          }
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+    - name: Notify Slack on Failure
+      if: failure()
+      uses: slackapi/slack-github-action@v1.25.0
+      with:
+        payload: |
+          {
+            "text": "*Job:* Frontend (Node.js ${{ matrix.node-version }})\n*Status:* ${{ job.status }}\n*Duration:* ${{ env.JOB_DURATION }} seconds\n*Workflow:* ${{ github.workflow }}\n*Run:* #${{ github.run_number }}\n*Repo:* ${{ github.repository }}"
+          }
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+    - name: Slack Manual Test
+      uses: slackapi/slack-github-action@v1.25.0
+      with:
+        payload: '{"text": " This is a manual Slack test from Snir!"}'
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+
+```
