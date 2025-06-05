@@ -201,9 +201,13 @@ on:
   push:
     branches:
       - "**"
+    paths:
+      - "week5_practice/**"
   pull_request:
     branches:
       - "**"
+    paths:
+      - "week5_practice/**"
         
   
 jobs:
@@ -215,6 +219,10 @@ jobs:
         node-version: [18, 20]
 
     steps:
+    - name: Record Start Time
+      id: start_time
+      run: echo "start_time=$(date +%s)" >> $GITHUB_OUTPUT
+
     - name: Checkout Repository
       uses: actions/checkout@v3
 
@@ -232,7 +240,9 @@ jobs:
 
     - name: Run Tests
       working-directory: week5_practice/backend
-      run: npm test -- --no-color > test-report.txt
+      run: |
+        npm test -- --no-color > test-report.txt
+        echo "Build finished successfully at $(date)" >> test-results.log 
 
     - name: Upload Backend Test Report
       uses: actions/upload-artifact@v4
@@ -252,13 +262,22 @@ jobs:
         curl --fail http://localhost:3001 || echo "Service check failed on localhost:3001"
 
 
+    - name: Record End Time and Duration
+      id: end_time
+      if: always()
+      run: |
+        end=$(date +%s)
+        start=${{ steps.start_time.outputs.start_time }}
+        duration=$((end - start))
+        echo "duration=$duration" >> $GITHUB_OUTPUT
+
     - name: Notify Slack on Success
       if: success()
       uses: slackapi/slack-github-action@v1.25.0
       with:
         payload: |
           {
-            "text": " *Job `${{ github.job }}` succeeded!*\n• Repo: `${{ github.repository }}`\n• Branch: `${{ github.ref_name }}`\n• Actor: `${{ github.actor }}`"
+            "text": " *Job:* Frontend (Node.js `${{ matrix.node-version }}`)\n• *Status:* `${{ job.status }}`\n• *Duration:* `${{ env.JOB_DURATION }}` seconds\n• *Workflow:* `${{ github.workflow }}`\n• *Run:* #${{ github.run_number }}\n• *Repo:* `${{ github.repository }}`"
           }
       env:
         SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
@@ -269,7 +288,7 @@ jobs:
       with:
         payload: |
           {
-            "text": " *Job `${{ github.job }}` failed!*\n• Repo: `${{ github.repository }}`\n• Branch: `${{ github.ref_name }}`\n• Actor: `${{ github.actor }}`"
+             "text": " *Job FAILED!*\n*Job:* Frontend (Node.js `${{ matrix.node-version }}`)\n• *Status:* `${{ job.status }}`\n• *Duration:* `${{ env.JOB_DURATION }}` seconds\n• *Workflow:* `${{ github.workflow }}`\n• *Run:* #${{ github.run_number }}\n• *Repo:* `${{ github.repository }}`"
           }
       env:
         SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
@@ -281,8 +300,13 @@ jobs:
       env:
         SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
 
+    - name: Echo job completion
+      if: success()
+      run: echo "Backend job for Node.js ${{ matrix.node-version }} completed successfully!"
+
   frontend:
     runs-on: ubuntu-latest
+    needs: backend
 
     strategy:
       matrix:
@@ -332,7 +356,7 @@ jobs:
       with:
         payload: |
           {
-            "text": " *Job `${{ github.job }}` succeeded!*\n• Repo: `${{ github.repository }}`\n• Branch: `${{ github.ref_name }}`\n• Actor: `${{ github.actor }}`"
+            "text": " *Job:* Frontend (Node.js `${{ matrix.node-version }}`)\n• *Status:* `${{ job.status }}`\n• *Duration:* `${{ env.JOB_DURATION }}` seconds\n• *Workflow:* `${{ github.workflow }}`\n• *Run:* #${{ github.run_number }}\n• *Repo:* `${{ github.repository }}`"
           }
       env:
         SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
@@ -343,7 +367,7 @@ jobs:
       with:
         payload: |
           {
-            "text": "*Job:* Frontend (Node.js ${{ matrix.node-version }})\n*Status:* ${{ job.status }}\n*Duration:* ${{ env.JOB_DURATION }} seconds\n*Workflow:* ${{ github.workflow }}\n*Run:* #${{ github.run_number }}\n*Repo:* ${{ github.repository }}"
+            "text": " *Job FAILED!*\n*Job:* Frontend (Node.js `${{ matrix.node-version }}`)\n• *Status:* `${{ job.status }}`\n• *Duration:* `${{ env.JOB_DURATION }}` seconds\n• *Workflow:* `${{ github.workflow }}`\n• *Run:* #${{ github.run_number }}\n• *Repo:* `${{ github.repository }}`"
           }
       env:
         SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
@@ -354,6 +378,10 @@ jobs:
         payload: '{"text": " This is a manual Slack test from Snir!"}'
       env:
         SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+    - name: Echo job completion
+      if: success()
+      run: echo "Frontend job for Node.js ${{ matrix.node-version }} completed successfully!"
 
 
 ```
