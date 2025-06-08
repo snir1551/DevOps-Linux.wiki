@@ -1,7 +1,6 @@
 # The Hierarchical Tree Structure in Linux File System
 
-	
-## The Hierarchical Tree Structure in Linux File System:
+
 The Linux file system is organized as a single hierarchical tree, where:
 - The root of the tree is represented by /.
 - Every file, directory, device, and resource is located somewhere within this tree.
