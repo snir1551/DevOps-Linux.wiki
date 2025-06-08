@@ -24,12 +24,18 @@ Containers allow developers to package applications with all dependencies, enabl
 ## Docker Desktop Components
 
    Available for Windows, macOS, and Linux. It includes:
-     * Docker CLI
-     Docker daemon
-     Docker Compose
-     Docker Content Trust
-     Kubernetes (optional)
-     Credential helper
+
+   * Docker CLI
+
+   * Docker daemon
+
+   * Docker Compose
+
+   * Docker Content Trust
+
+   * Kubernetes (optional)
+
+   * Credential helper
 
 ## Docker Registries
 
