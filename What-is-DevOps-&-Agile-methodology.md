@@ -1,5 +1,4 @@
-<summary>What is DevOps & Agile methodology</summary>
-<br />
+# What is DevOps & Agile methodology
 
 ## What is DevOps and Why is it Important?
 
