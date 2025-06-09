@@ -34,3 +34,5 @@ Command | Description
 `docker inspect <container>` | Show detailed info (JSON)
 `docker top <container>` | Show running processes in container
 `docker stats` | Show live resource usage stats
+`docker stop $(docker ps -q)` | Stop all the containers
+
