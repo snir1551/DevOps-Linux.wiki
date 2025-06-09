@@ -7,6 +7,7 @@ Command | Description
 `docker build -t <name> .` | Build an image from a Dockerfile
 `docker images` | List all local images
 `docker rmi <image>` | Remove an image
+`docker rmi $(docker images -q)` | Remove all images
 `docker image prune` | Remove unused images
 `docker tag <image> <new-name>` | Tag an image with a new name
 `docker save -o <file>.tar <image>` | Save an image to a tar archive
