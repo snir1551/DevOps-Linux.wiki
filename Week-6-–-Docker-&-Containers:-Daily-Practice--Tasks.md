@@ -140,3 +140,43 @@ docker rmi nginx nginx:alpine
 ```
 ![image](https://github.com/user-attachments/assets/c71ac58f-fdb1-486f-83fb-ccd42f5203aa)
 
+
+
+## Task 3 – Dockerfile Basics
+
+```
+docker build -t hello-from-dockerfile .
+```
+![image](https://github.com/user-attachments/assets/a482fb16-bb44-41c4-979a-54645226318e)
+
+
+```
+docker run -d -p 3000:3000 --name docker_project hello-from-dockerfile
+```
+![image](https://github.com/user-attachments/assets/f9cb2fbd-fa08-471e-9048-1c1563cad16a)
+
+
+```
+curl http://localhost:3000
+```
+![image](https://github.com/user-attachments/assets/23f7efa9-35f3-4674-aa32-b416d6d7c74f)
+
+
+
+
+```
+docker exec -it docker_project bash
+ls -la
+exit
+docker image ls
+```
+
+before .dockerignore:
+
+![image](https://github.com/user-attachments/assets/378c15d4-aa75-4075-a8b5-495101be4d01)
+
+after .dockerignore:
+
+![image](https://github.com/user-attachments/assets/101b6187-be1c-409b-879f-7f8d35936b77)
+
+
