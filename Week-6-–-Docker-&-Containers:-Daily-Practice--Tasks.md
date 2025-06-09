@@ -57,6 +57,7 @@ docker run hello-world
 
 ![image](https://github.com/user-attachments/assets/53296c26-0007-4369-a6e2-a85a18094b23)
 
+---------------------------------------------------------------------------------------
 
 ## Task 2 – Working with Docker Images
 
@@ -140,7 +141,7 @@ docker rmi nginx nginx:alpine
 ```
 ![image](https://github.com/user-attachments/assets/c71ac58f-fdb1-486f-83fb-ccd42f5203aa)
 
-
+---------------------------------------------------------------------------------------
 
 ## Task 3 – Dockerfile Basics
 
@@ -179,4 +180,10 @@ after .dockerignore:
 
 ![image](https://github.com/user-attachments/assets/101b6187-be1c-409b-879f-7f8d35936b77)
 
+---------------------------------------------------------------------------------------
 
+## Task 4 – Custom Networking and Multi-container Setup 
+
+```
+docker network create mynet
+```
