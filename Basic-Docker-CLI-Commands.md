@@ -21,6 +21,7 @@ Command | Description
 docker run <image> | Run a container
 docker run -it <image> bash | Run interactively with a shell
 docker run -d <image> | Run in detached mode
+docker run -p <host_port>:<container_port> <image>
 docker ps | List running containers
 docker ps -a | List all containers (including stopped)
 docker stop <container> | Stop a container
