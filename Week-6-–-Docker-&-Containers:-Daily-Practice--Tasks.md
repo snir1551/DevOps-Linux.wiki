@@ -293,3 +293,22 @@ docker inspect webapp | grep -A 20 "Health"
 ```
 ![image](https://github.com/user-attachments/assets/3a5cfab0-c758-48ec-9a25-cf65cd991583)
 
+
+## Task 7 – Advanced Docker Features
+
+```
+docker tag myapp:1.0.0 your_dockerhub_username/myapp:1.0.0
+```
+![image](https://github.com/user-attachments/assets/530fd1c2-b91e-4566-bbac-a61630651db7)
+
+```
+docker push your_dockerhub_username/myapp:1.0.0
+```
+![image](https://github.com/user-attachments/assets/bdcd1231-4138-44a7-a160-b1d7a6191435)
+
+
+![image](https://github.com/user-attachments/assets/65720920-7a40-490a-b0e7-5b9241495fa2)
+
+
+
+![image](https://github.com/user-attachments/assets/aab8a672-abc3-4971-8e7a-1a41d99e5035)
