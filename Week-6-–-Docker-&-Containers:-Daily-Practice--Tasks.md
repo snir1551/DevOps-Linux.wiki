@@ -236,3 +236,45 @@ apt update && apt install -y iputils-ping
 ping mongodb
 ```
 ![image](https://github.com/user-attachments/assets/0627a6a4-bbdf-4195-874f-3a6355587072)
+
+---------------------------------------------------------------------------------------
+
+## Task 5 – Docker Compose Intro 
+
+```
+docker-compose up -d --build
+```
+![image](https://github.com/user-attachments/assets/569dee4e-b24b-4cfd-8bc0-c0d161d082fa)
+
+```
+docker images
+docker ps
+docker volume ls
+```
+![image](https://github.com/user-attachments/assets/0894cb8c-573f-4fcd-ac88-c5889b9d1988)
+
+```
+curl http://localhost:3000
+docker network ls
+```
+![image](https://github.com/user-attachments/assets/da79c86e-c621-4d80-8116-2f12c2096a67)
+
+```
+docker network inspect 16eebe505976
+```
+![image](https://github.com/user-attachments/assets/59c82b9e-cc95-4f25-a96c-20c407c31f56)
+
+
+```
+docker exec -it webapp bash
+apt update && apt install -y iputils-ping
+ping mongodb
+CTRL + C
+exit
+```
+![image](https://github.com/user-attachments/assets/210371b6-7b4c-456e-ab72-007f3880a4d9)
+
+```
+docker logs webapp
+```
+![image](https://github.com/user-attachments/assets/7e278d53-7d6d-4fba-b52e-db62c9f41e57)
