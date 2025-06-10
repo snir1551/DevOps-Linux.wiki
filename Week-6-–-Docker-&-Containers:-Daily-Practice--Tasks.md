@@ -185,5 +185,54 @@ after .dockerignore:
 ## Task 4 – Custom Networking and Multi-container Setup 
 
 ```
+docker build -t docker-webapp .
+```
+![image](https://github.com/user-attachments/assets/3c1e1ae8-548b-48e0-8894-bc7f520cae23)
+
+
+```
 docker network create mynet
 ```
+![image](https://github.com/user-attachments/assets/b3fef14e-bffc-4ed4-83f5-26730291f9b3)
+
+```
+docker network ls
+```
+![image](https://github.com/user-attachments/assets/7585ef31-f84e-4b21-8d13-cef4150178d6)
+
+
+```
+docker run -d --name mongodb --network mynet -e MONGO_USERNAME=admin -e MONGO_PASSWORD=1234 mongo
+```
+![image](https://github.com/user-attachments/assets/29c6805a-bcbf-47d5-bc01-bb2a47842aba)
+
+```
+docker exec -it mongodb mongosh -u admin -p 1234 --authenticationDatabase admin
+use admin
+db.system.users.find().pretty()
+```
+![image](https://github.com/user-attachments/assets/7d0796b7-b801-42c4-b5c0-edfa1e51d6e9)
+
+
+```
+docker run -d --name webapp --network mynet --env-file .env -p 3000:3000 docker-webapp
+```
+![image](https://github.com/user-attachments/assets/80aaf7ae-b980-4874-bf06-4867048e67c5)
+
+```
+docker network inspect mynet
+```
+![image](https://github.com/user-attachments/assets/62aee4be-4041-4f08-ae42-e1879c964daa)
+
+```
+docker logs webapp
+```
+![image](https://github.com/user-attachments/assets/32050bf0-5fca-404d-8abf-007dbd71e8ae)
+
+
+```
+docker exec -it webapp bash
+apt update && apt install -y iputils-ping
+ping mongodb
+```
+![image](https://github.com/user-attachments/assets/0627a6a4-bbdf-4195-874f-3a6355587072)
