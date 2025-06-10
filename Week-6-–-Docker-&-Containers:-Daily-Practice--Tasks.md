@@ -278,3 +278,18 @@ exit
 docker logs webapp
 ```
 ![image](https://github.com/user-attachments/assets/7e278d53-7d6d-4fba-b52e-db62c9f41e57)
+
+
+
+## Task 6 – Monitoring & Logging Basics
+
+```
+docker logs webapp
+```
+![image](https://github.com/user-attachments/assets/d386b9c0-b788-4065-a95d-e8b45bc1b5cf)
+
+```
+docker inspect webapp | grep -A 20 "Health"
+```
+![image](https://github.com/user-attachments/assets/3a5cfab0-c758-48ec-9a25-cf65cd991583)
+
