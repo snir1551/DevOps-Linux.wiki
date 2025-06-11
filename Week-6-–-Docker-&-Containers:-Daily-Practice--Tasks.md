@@ -66,6 +66,7 @@ docker run hello-world
 ```
 docker pull nginx
 ```
+
 ![image](https://github.com/user-attachments/assets/ef4be050-e13b-4239-af05-ad2dea33b68e)
 
 ![image](https://github.com/user-attachments/assets/6cd373d3-d7f9-40dd-98f1-b031263dde44)
@@ -145,11 +146,14 @@ docker rmi nginx nginx:alpine
 
 ## Task 3 – Dockerfile Basics
 
+1. Build from Dockerfile
+
 ```
 docker build -t hello-from-dockerfile .
 ```
 ![image](https://github.com/user-attachments/assets/a482fb16-bb44-41c4-979a-54645226318e)
 
+2. Run Your Custom App
 
 ```
 docker run -d -p 3000:3000 --name docker_project hello-from-dockerfile
@@ -163,7 +167,7 @@ curl http://localhost:3000
 ![image](https://github.com/user-attachments/assets/23f7efa9-35f3-4674-aa32-b416d6d7c74f)
 
 
-
+3. Explore Inside Container
 
 ```
 docker exec -it docker_project bash
@@ -171,6 +175,8 @@ ls -la
 exit
 docker image ls
 ```
+
+4. Use .dockerignore to Optimize Image Size
 
 before .dockerignore:
 
@@ -184,11 +190,14 @@ after .dockerignore:
 
 ## Task 4 – Custom Networking and Multi-container Setup 
 
+1. Build App
+
 ```
 docker build -t docker-webapp .
 ```
 ![image](https://github.com/user-attachments/assets/3c1e1ae8-548b-48e0-8894-bc7f520cae23)
 
+2. Create Custom Network
 
 ```
 docker network create mynet
@@ -200,11 +209,14 @@ docker network ls
 ```
 ![image](https://github.com/user-attachments/assets/7585ef31-f84e-4b21-8d13-cef4150178d6)
 
+3. Run MongoDB in the Network
 
 ```
 docker run -d --name mongodb --network mynet -e MONGO_USERNAME=admin -e MONGO_PASSWORD=1234 mongo
 ```
 ![image](https://github.com/user-attachments/assets/29c6805a-bcbf-47d5-bc01-bb2a47842aba)
+
+4. Access MongoDB CLI
 
 ```
 docker exec -it mongodb mongosh -u admin -p 1234 --authenticationDatabase admin
@@ -213,6 +225,8 @@ db.system.users.find().pretty()
 ```
 ![image](https://github.com/user-attachments/assets/7d0796b7-b801-42c4-b5c0-edfa1e51d6e9)
 
+
+5. Run Your Web App in the Network
 
 ```
 docker run -d --name webapp --network mynet --env-file .env -p 3000:3000 docker-webapp
@@ -229,6 +243,7 @@ docker logs webapp
 ```
 ![image](https://github.com/user-attachments/assets/32050bf0-5fca-404d-8abf-007dbd71e8ae)
 
+6. Network Diagnostics
 
 ```
 docker exec -it webapp bash
@@ -241,10 +256,14 @@ ping mongodb
 
 ## Task 5 – Docker Compose Intro 
 
+1. Compose Up
+
 ```
 docker-compose up -d --build
 ```
 ![image](https://github.com/user-attachments/assets/569dee4e-b24b-4cfd-8bc0-c0d161d082fa)
+
+2. Check Everything
 
 ```
 docker images
@@ -264,6 +283,7 @@ docker network inspect 16eebe505976
 ```
 ![image](https://github.com/user-attachments/assets/59c82b9e-cc95-4f25-a96c-20c407c31f56)
 
+3. Test Inter-Container Communication
 
 ```
 docker exec -it webapp bash
@@ -283,6 +303,8 @@ docker logs webapp
 
 ## Task 6 – Monitoring & Logging Basics
 
+1. Logs and Inspection
+
 ```
 docker logs webapp
 ```
@@ -295,6 +317,8 @@ docker inspect webapp | grep -A 20 "Health"
 
 
 ## Task 7 – Advanced Docker Features
+
+1. Tag and Push to DockerHub
 
 ```
 docker tag myapp:1.0.0 your_dockerhub_username/myapp:1.0.0
@@ -310,5 +334,12 @@ docker push your_dockerhub_username/myapp:1.0.0
 ![image](https://github.com/user-attachments/assets/65720920-7a40-490a-b0e7-5b9241495fa2)
 
 
+2 created action
 
-![image](https://github.com/user-attachments/assets/aab8a672-abc3-4971-8e7a-1a41d99e5035)
+https://github.com/snir1551/DevOps-Linux/blob/main/.github/workflows/docker.yml
+
+
+
+## The final solution:
+
+https://github.com/snir1551/DevOps-Linux/tree/main/week6_practice
