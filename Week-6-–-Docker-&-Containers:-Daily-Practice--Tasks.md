@@ -148,6 +148,44 @@ docker rmi nginx nginx:alpine
 
 1. Build from Dockerfile
 
+
+    ```
+    index.js:
+
+    import express from 'express';
+    import dotenv from 'dotenv';
+
+    app.get('/', (req, res) => {
+      res.send('Hello from Docker\n');
+    });
+
+    app.listen(port, () => {
+      console.log(`App is running at http://localhost:${port}`);
+    });
+    ```
+
+    ```
+    Dockerfile:
+
+    FROM node:18-alpine
+
+    WORKDIR /app
+
+    COPY package*.json ./
+
+    RUN apk add --no-cache curl && rm -rf /var/cache/apk/*
+
+    RUN npm install
+
+    COPY . .
+
+    EXPOSE 3000
+
+    HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD curl -f http://localhost:3000/ || exit 1
+
+    CMD ["npm", "start"]
+    ```
+
 ```
 docker build -t hello-from-dockerfile .
 ```
@@ -191,6 +229,31 @@ after .dockerignore:
 ## Task 4 – Custom Networking and Multi-container Setup 
 
 1. Build App
+
+    ```
+    update index.js:
+
+    import express from 'express';
+    import dotenv from 'dotenv';
+    import mongoose from 'mongoose';
+
+    const host = process.env.MONGO_HOST;
+    const username = process.env.MONGO_INITDB_ROOT_USERNAME;
+    const password = process.env.MONGO_INITDB_ROOT_PASSWORD;
+    const uri = `mongodb://${username}:${password}@${host}:27017/?authSource=admin`;
+
+    mongoose.connect(uri)
+     .then(() => console.log('Connected to MongoDB via Mongoose'))
+     .catch(err => console.error('Connection failed:', err));
+
+    app.get('/', (req, res) => {
+      res.send('Hello from Docker + Mongoose\n');
+    });
+
+    app.listen(port, () => {
+      console.log(`App is running at http://localhost:${port}`);
+    });
+    ```
 
 ```
 docker build -t docker-webapp .
@@ -257,6 +320,53 @@ ping mongodb
 ## Task 5 – Docker Compose Intro 
 
 1. Compose Up
+
+    ```
+    docker-compose.yml:
+
+    version: '3.8'
+
+    services:
+      mongodb:
+        image: mongo:8.0.10
+        container_name: mongodb
+        restart: always
+        env_file: 
+          - .env
+        environment:
+        MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+        MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+        volumes:
+          - mongo-data:/data/db
+        networks:
+          - mynet
+
+      webapp:
+        build:
+          context: .
+        dockerfile: Dockerfile
+        image: myapp:1.0.0
+        container_name: webapp
+        restart: always
+        env_file:
+          - .env
+        environment:
+          PORT: ${PORT}
+          MONGO_HOST: mongodb
+        ports:
+          - "3000:3000"
+        depends_on:
+          - mongodb
+        networks:
+          - mynet
+
+    volumes:
+      mongo-data:
+
+    networks:
+      mynet:
+        driver: bridge
+    ```
 
 ```
 docker-compose up -d --build
