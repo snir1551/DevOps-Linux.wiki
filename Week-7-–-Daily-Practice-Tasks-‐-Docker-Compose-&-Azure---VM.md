@@ -120,6 +120,24 @@ networks:
   appnet:
     driver: bridge
 ```
+
+5. start containers
+
+```
+docker-compose up -d
+```
+
+6. Verify containers are running
+
+```
+docker-compose ps
+```
+
+7. Inspect networking
+
+```
+docker exec -it <container name> ping db
+```
 ----------------------------------------------------------------------
 
 ## Task 2 – Volume Mounting and Persistent Data
@@ -189,11 +207,6 @@ services:
       - .env
     depends_on:
       - mongo
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
-      interval: 5s
-      timeout: 5s
-      retries: 3
     networks:
       - appnet
 
@@ -226,6 +239,67 @@ volumes:
 networks:
   appnet:
     driver: bridge
+```
+
+4. Volume Explanation
+
+makes strategic use of Docker volumes to achieve two goals:
+
+- Persistent data that survives container restarts or re‑builds.
+
+- Fast local development with automatic code reload inside the containers.
+
+Volumes are the link between your host machine and the running containers. Without them, every docker-compose up --build would start from a blank slate, erasing the database and forcing you to copy source files into the image on every change.
+
+
+
+Service | Compose entry | Purpose
+-- | -- | --
+backend | ./backend:/app | Mounts the entire host backend/ directory into /app inside the container. Any file you change locally becomes instantly visible to the Node.js process, enabling hot‑reload (e.g., with nodemon).
+backend | /app/node_modules | Creates an anonymous volume for node_modules inside the container. This keeps OS‑specific binaries built during npm install isolated from the host file‑system, preventing permission issues and "works on my machine" bugs.
+frontend | ./frontend:/app | Same idea as the backend—live‑mount the React/Vite source for instant feedback.
+frontend | /app/node_modules | Again, isolate compiled dependencies from the host.
+
+bind‑mounts:
+
+ - Rapid iteration – Save a file, refresh the browser, see the change.
+
+ - Editor convenience – Keep using your favourite IDE on the host.
+
+ - Zero rebuilds – Only rebuild the image when dependencies change.
+
+Named Volume (Database Persistence):
+
+
+Service | Compose entry | Host path | Container path
+-- | -- | -- | --
+mongo | mongo-data:/data/db | Docker‑managed volume called mongo-data | MongoDB’s default data directory
+
+mongo-data is declared at the bottom of the file:
+
+```
+volumes:
+  mongo-data:
+```
+
+Docker creates this volume the first time you run docker-compose up. Because it lives outside the container’s writable layer, your collections and documents persist when you:
+
+- Rebuild or upgrade the mongo image.
+
+- Stop/start containers (docker-compose down/up).
+
+- Restart your computer.
+
+
+5. Create .env file:
+
+```
+PORT=3000
+MONGO_HOST=mongo
+MONGO_PORT=27017
+MONGO_DB=testdb
+MONGO_INITDB_ROOT_USERNAME=admin
+MONGO_INITDB_ROOT_PASSWORD=123
 ```
 
 ----------------------------------------------------------------------
@@ -372,4 +446,48 @@ jobs:
       - name: Shut down
         run: docker-compose down
 ```
+
+
+Task 5 – Lightweight Base Images and Optimization 
+
+```
+FROM node:18-slim
+
+RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY package*.json ./
+
+RUN npm install
+
+COPY . .
+
+ENV PORT=3001
+
+EXPOSE ${PORT}
+
+CMD ["npm", "run", "dev"]
+```
+
+## Task 6 – Azure VM Setup and Manual Deployment:
+
+
+
+### Install Docker & Docker Compose
+```bash
+# Update package info
+sudo apt update
+
+# Install Docker
+sudo apt install -y docker.io
+
+# Enable and start Docker
+sudo systemctl enable docker
+sudo systemctl start docker
+
+# Install Docker Compose
+sudo apt install -y docker-compose
+```
+
 
