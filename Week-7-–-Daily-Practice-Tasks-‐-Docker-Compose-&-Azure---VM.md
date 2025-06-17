@@ -473,7 +473,10 @@ CMD ["npm", "run", "dev"]
 
 ## Task 6 – Azure VM Setup and Manual Deployment:
 
-
+### Connect to the Azure VM without password:
+```
+ssh azureuser@<vm-public-ip>
+```
 
 ### Install Docker & Docker Compose
 ```bash
@@ -491,7 +494,21 @@ sudo systemctl start docker
 sudo apt install -y docker-compose
 ```
 
-### Steps to Stop Docker via Azure Run Command:
+### Copy The Project Files to the VM
+(go back to local machine with exit) : On local machine, in the project folder
+```
+scp -i Linux-VM01_key.pem -r ./DevOps-Linux/week7_practice snir1551@20.217.201.167:~/week7practice/
+```
+
+### Build and Run the App on the VM
+connect to the vm again ( ssh azureuser@ ) and then:
+```
+cd ~/week7practice
+sudo docker-compose up -d --build
+```
+
+
+### Steps to Stop Docker via Azure Run Command (If your VM stuck):
 
 Step 1 – Sign in to Azure Portal
 
