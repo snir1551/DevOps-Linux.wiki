@@ -1,7 +1,7 @@
 ## Task 1 – Create and Run Multi-Container App with Docker Compose 
 
 
-1. backend/app.js
+### 1. backend/app.js
 
 ```
 import express from 'express';
@@ -25,7 +25,7 @@ app.listen(PORT, () => {
 });
 ```
 
-2. backend/Dockerfile
+### 2. backend/Dockerfile
 
 ```
 FROM node:18-alpine
@@ -45,7 +45,7 @@ EXPOSE ${PORT}
 CMD ["npm", "run", "dev"]
 ```
 
-3. backend/.dockerignore
+### 3. backend/.dockerignore
 
 ```
 node_modules
@@ -55,7 +55,7 @@ Dockerfile
 .gitignore
 ```
 
-4. frontend/Dockerfile
+### 4. frontend/Dockerfile
 
 ```
 FROM node:18-alpine
@@ -73,7 +73,7 @@ EXPOSE 3000
 CMD ["npm", "start"]
 ```
 
-5. frontend/.dockerignore
+### 5. frontend/.dockerignore
 
 ```
 node_modules
@@ -83,7 +83,7 @@ Dockerfile
 .gitignore
 ```
 
-4. docker-compose.yml
+### 4. docker-compose.yml
 
 ```
 version: '3.8'
@@ -122,13 +122,13 @@ networks:
     driver: bridge
 ```
 
-5. start containers
+### 5. start containers
 
 ```
 docker-compose up -d
 ```
 
-6. Verify containers are running
+### 6. Verify containers are running
 
 ```
 docker-compose ps
@@ -143,7 +143,7 @@ docker exec -it <container name> ping db
 
 ## Task 2 – Volume Mounting and Persistent Data
 
-1. .env file
+### 1. .env file
 
 ```
 PORT=3000
@@ -154,7 +154,7 @@ MONGO_INITDB_ROOT_USERNAME=admin
 MONGO_INITDB_ROOT_PASSWORD=123
 ```
 
-2. update index.js file:
+### 2. update index.js file:
 
 ```
 import express from 'express';
@@ -191,7 +191,7 @@ app.listen(PORT, () => {
 });
 ```
 
-3. update docker-compose.yml:
+### 3. update docker-compose.yml:
 
 ```
 version: '3.8'
@@ -242,7 +242,7 @@ networks:
     driver: bridge
 ```
 
-4. Volume Explanation
+### 4. Volume Explanation
 
 makes strategic use of Docker volumes to achieve two goals:
 
@@ -292,7 +292,7 @@ Docker creates this volume the first time you run docker-compose up. Because it 
 - Restart your computer.
 
 
-5. Create .env file:
+### 5. Create .env file:
 
 ```
 PORT=3000
@@ -305,9 +305,9 @@ MONGO_INITDB_ROOT_PASSWORD=123
 
 ----------------------------------------------------------------------
 
-Task 3 – Healthchecks and Logging 
+## Task 3 – Healthchecks and Logging 
 
-1. update docker-compose.yml
+### 1. update docker-compose.yml
 
 ```
 version: '3.8'
@@ -368,7 +368,7 @@ networks:
     driver: bridge
 ```
 
-2. update Dockerfile
+### 2. update Dockerfile
 
 ```
 FROM node:18-alpine
@@ -389,7 +389,7 @@ CMD ["npm", "start"]
 ```
 
 
-Task 4 – Docker Compose + CI Integration:
+### Task 4 – Docker Compose + CI Integration:
 
 ```
 name: CI Pipeline
@@ -449,7 +449,7 @@ jobs:
 ```
 
 
-Task 5 – Lightweight Base Images and Optimization 
+## Task 5 – Lightweight Base Images and Optimization 
 
 ```
 FROM node:18-slim
@@ -579,15 +579,103 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 free -h
 ```
 
+### Expose Public Ports (Backend: 3001, Frontend: 3000)
+
+- go back to our local (exit)
+```
+az vm open-port --port 3000 --resource-group bennyVMeastus2 --name myvm --priority 902
+az vm open-port --port 4000 --resource-group bennyVMeastus2 --name myvm --priority 903
+```
+- when tried without --priority i had conflict.
+- Each rule must have a unique priority (between 100 and 4096, lower number = higher priority).
+
+
+### Verify Application is Running
+
+- Backend: http://:3000
+
+- Frontend: http://:4000
+
+- To check logs or health:
+
+```
+sudo docker ps
+sudo docker-compose logs --tail=50
+```
 
 
 
+## Task 7 – Deploy to Azure VM via CI/CD (GitHub Actions)
 
+### we start by Adding repository secrets in GitHub:
+(Settings > Secrets and variables > Actions):
 
+VM_HOST → <username>@<public-ip>
+VM_SSH_KEY → The Private SSH Key
 
+This is the private key file content (.pem) that GitHub Actions will use to connect to your Azure VM over SSH.
 
+You must paste the entire contents of your private key file, including the header and footer:
 
+```
+-----BEGIN RSA PRIVATE KEY-----
+... (many long lines of key content) ...
+-----END RSA PRIVATE KEY-----
+```
 
+Important Notes:
+Do not paste only part of the key (e.g., without the BEGIN/END lines) — that will cause errors like libcrypto error.
 
+-----------------------------------------------------------------------
 
+### Create the Workflow File
 
+```
+name: CD – Deploy to Azure VM Task7
+
+on:
+  workflow_run:
+    workflows: ["CI – Test & Build Task7"]
+    types:
+      - completed
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Write SSH key
+        run: |
+          echo "${{ secrets.VM_SSH_KEY }}" > key.pem
+          chmod 600 key.pem
+      - name: Sync files to Azure VM
+        run: |
+          ssh -i key.pem -o StrictHostKeyChecking=no ${{ secrets.VM_HOST }} "mkdir -p /home/snir1551/week7practice"
+          rsync -az --delete --exclude='.git' --exclude='node_modules' -e "ssh -i key.pem -o StrictHostKeyChecking=no" ./week7_practice/ ${{ secrets.VM_HOST }}:/home/snir1551/week7practice/
+      - name: Deploy with Docker Compose
+        run: |
+          ssh -i key.pem -o StrictHostKeyChecking=no ${{ secrets.VM_HOST }} "
+            cd /home/snir1551/week7practice &&
+            sudo docker-compose down --remove-orphans &&
+            sudo docker-compose up -d --build
+          "
+      - name: Healthcheck & logs
+        run: |
+          ssh -i key.pem -o StrictHostKeyChecking=no ${{ secrets.VM_HOST }} "
+            cd /home/snir1551/week7practice
+            sudo docker-compose ps
+            sudo docker-compose logs --tail=50
+          " > remote_logs.txt
+      - name: Upload logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: remote-logs
+          path: remote_logs.txt
+
+      - name: Cleanup SSH key
+        run: rm key.pem
+```
