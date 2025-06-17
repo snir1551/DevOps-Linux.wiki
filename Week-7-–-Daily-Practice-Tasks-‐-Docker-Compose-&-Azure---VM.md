@@ -595,18 +595,61 @@ free -h
 
 - go back to our local (exit)
 ```
-az vm open-port --port 3000 --resource-group bennyVMeastus2 --name myvm --priority 902
-az vm open-port --port 4000 --resource-group bennyVMeastus2 --name myvm --priority 903
+az vm open-port --resource-group MyResourceGroup --name Linux-VM01 --port 3000 --priority 310
+az vm open-port --resource-group MyResourceGroup --name Linux-VM01 --port 3001 --priority 311
 ```
 - when tried without --priority i had conflict.
 - Each rule must have a unique priority (between 100 and 4096, lower number = higher priority).
 
 
+### Expose Manually Public Ports (Backend: 3001, Frontend: 3000)
+
+1. Go to Azure Portal → your VM → Networking tab.
+2. Under Inbound port rules, click + Add inbound port rule.
+3. Fill the form as follows:
+   - Source: Any  
+     → Allows connections from all external IP addresses (can restrict for security).
+   - Source port ranges: *  
+     → Accepts traffic from any source port (standard).
+   - Destination: Any  
+     → Refers to any destination IP within the VM (standard).
+   - Destination port ranges: 3000  
+     → The public port your container is exposed on 
+   - Protocol: TCP  
+     → Most web traffic uses TCP; this is the common setting for web apps.
+   - Action: Allow  
+     → Approves traffic instead of denying it.
+   - Priority: 1010  
+     → Determines rule evaluation order; lower = higher priority. Must be unique.
+   - Name: AllowPort3000 (or any descriptive name)
+4. Click Add to apply the rule.
+
+
+1. Go to Azure Portal → your VM → Networking tab.
+2. Under Inbound port rules, click + Add inbound port rule.
+3. Fill the form as follows:
+   - Source: Any  
+     → Allows connections from all external IP addresses (can restrict for security).
+   - Source port ranges: *  
+     → Accepts traffic from any source port (standard).
+   - Destination: Any  
+     → Refers to any destination IP within the VM (standard).
+   - Destination port ranges: 3001  
+     → The public port your container is exposed on 
+   - Protocol: TCP  
+     → Most web traffic uses TCP; this is the common setting for web apps.
+   - Action: Allow  
+     → Approves traffic instead of denying it.
+   - Priority: 1020  
+     → Determines rule evaluation order; lower = higher priority. Must be unique.
+   - Name: AllowPort3001 (or any descriptive name)
+4. Click Add to apply the rule.
+
 ### Verify Application is Running
 
-- Backend: http://:3000
+- Backend: http://<public_ip>:3001
 
-- Frontend: http://:4000
+- Frontend: http://<public_ip>:3000
 
 - To check logs or health:
 
