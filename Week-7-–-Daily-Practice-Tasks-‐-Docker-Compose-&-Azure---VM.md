@@ -1,5 +1,6 @@
 ## Task 1 – Create and Run Multi-Container App with Docker Compose 
 
+
 1. backend/app.js
 
 ```
@@ -489,5 +490,87 @@ sudo systemctl start docker
 # Install Docker Compose
 sudo apt install -y docker-compose
 ```
+
+### Steps to Stop Docker via Azure Run Command:
+
+Step 1 – Sign in to Azure Portal
+
+1. Go to:
+ https://portal.azure.com/
+
+2. In the left sidebar (or use the top search bar), click:
+   Virtual Machines
+
+3. Select your virtual machine (e.g., Linux-VM01)
+
+Step 2 – Open Run Command
+
+1. Inside the VM panel, scroll down in the left sidebar.
+
+2. Look for:
+     Run command (It's under the Operations section)
+
+3. Click on Run command
+
+4. From the list, select:
+   - RunShellScript
+
+Step 3 – Paste the following script:
+
+```
+#!/bin/bash
+
+# Kill all running Docker containers (ignore errors if none are running)
+sudo docker kill $(docker ps -q) || true
+
+# Stop the Docker service
+sudo systemctl stop docker
+
+# Stop the Docker socket to prevent it from restarting automatically
+sudo systemctl stop docker.socket
+
+# Kill any stuck docker-compose processes (if using the old Python-based version)
+sudo pkill -9 docker-compose || true
+
+```
+
+Step 4 – Click Run
+
+ - The script will execute remotely on the VM.
+ - You’ll see the output logs below.
+ - Once complete, Docker will be fully stopped, and your VM should no longer freeze due to Docker resource usage.
+
+
+### This failed in my case i was because i was using 'cheap' VM with only 344mb, therfore i added `Swap`:
+- Swap gives you virtual memory using disk. It’s not as fast as RAM, but prevents OOM crashes.
+- Run these commands on the VM:
+```bash
+# Create a 1GB swap file
+sudo fallocate -l 1G /swapfile
+sudo chmod 600 /swapfile
+
+# Set up the swap space
+sudo mkswap /swapfile
+
+# Enable swap
+sudo swapon /swapfile
+
+# Make it persistent (so it works after reboot)
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+
+# Check result # should see 'Swap:   1.0G   0B   1.0G'
+free -h
+```
+
+
+
+
+
+
+
+
+
+
+
 
 
