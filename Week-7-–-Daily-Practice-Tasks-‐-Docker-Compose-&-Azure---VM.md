@@ -242,16 +242,6 @@ networks:
     driver: bridge
 ```
 
-* test:
-   Runs a command to test container health.
-   This command uses curl to send a request to http://localhost:3001.
-   If the response is not HTTP 200 OK, the container is considered unhealthy.
-* interval: 30s
-   Docker runs the healthcheck every 30 seconds.
-* timeout: 5s
-   Each check must complete within 5 seconds, or it is considered failed.
-* retries: 3
-   The container is marked as unhealthy only after 3 consecutive failed checks.
 
 
 ### 4. Volume Explanation
@@ -379,6 +369,17 @@ networks:
   appnet:
     driver: bridge
 ```
+
+* test:
+   Runs a command to test container health.
+   This command uses curl to send a request to http://localhost:3001.
+   If the response is not HTTP 200 OK, the container is considered unhealthy.
+* interval: 30s
+   Docker runs the healthcheck every 30 seconds.
+* timeout: 5s
+   Each check must complete within 5 seconds, or it is considered failed.
+* retries: 3
+   The container is marked as unhealthy only after 3 consecutive failed checks.
 
 ### 2. update Dockerfile
 
