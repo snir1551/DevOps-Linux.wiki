@@ -24,7 +24,7 @@ Download from: [https://aka.ms/installazurecli](https://aka.ms/installazurecli)
 
 ---
 
-### 🧪 Verify:
+### Verify:
 
 ```bash
 # Verify installation
