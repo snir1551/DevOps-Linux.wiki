@@ -366,3 +366,151 @@ To delete the storage account and all data inside:
 ```bash
 az storage account delete --name snirstorageacct --resource-group myResourceGroup --yes
 ```
+
+## Task 6 – Script the Entire Deployment 
+
+
+### Azure VM Deployment Script
+
+https://github.com/snir1551/DevOps-Linux/blob/main/week8/week8_practice/deploy_vm_webapp.sh
+
+### 🔧 Features
+
+- Interactive or CLI-based setup
+- Generates SSH key (if not exists)
+- Creates a Resource Group and Ubuntu VM
+- Opens custom ports via NSG rules
+- Installs Docker & Docker Compose
+- Transfers application files using rsync
+- Runs the app using `docker compose up`
+- Cleans up Azure resources (optional)
+
+---
+
+###  How to Use
+
+#### Option 1: Interactive Mode
+
+```bash
+./deploy_vm_webapp.sh --interactive
+```
+
+You will be prompted for:
+- Resource group name
+- VM name
+- Azure region (e.g. `israelcentral`)
+- Admin username (e.g. `azureuser`)
+- Ports to open (e.g. `3000,3001`)
+
+#### Option 2: Command-Line Flags
+
+```bash
+./deploy_vm_webapp.sh \
+  --resource-group=rg1 \
+  --vm-name=vm1 \
+  --location=israelcentral \
+  --admin-user=snir \
+  --ports=3000,3001 \
+  --deploy-app \
+  --open-port
+```
+
+---
+
+### Script Breakdown (Functions)
+
+#### `interactive_mode`
+Prompts the user for inputs and runs the script in interactive mode.
+
+#### `parse_arguments`
+Parses command-line arguments like `--vm-name`, `--location`, etc.
+
+#### `validate_inputs`
+Ensures required inputs like resource group and VM name are provided.
+
+#### `check_dependencies`
+Enables dependent operations like VM creation when deploying or opening ports.
+
+#### `create_resource_group`
+Creates a new Azure resource group if it doesn't exist.
+
+#### `generate_ssh_key`
+Generates a 2048-bit RSA SSH key and saves it to `~/.ssh/{VM_NAME}_id_rsa`.
+
+#### `create_vm`
+Creates an Ubuntu VM with the specified configuration and saves SSH info to a text file.
+
+#### `open_ports`
+Configures NSG rules to open inbound ports like 3000 or 3001.
+
+#### `deploy_app`
+Uploads files (excluding `node_modules`) to the VM and starts the app with Docker Compose.
+
+#### `setup_vm_environment`
+Sets up Docker and swap memory on the VM (1GB swap if not present).
+
+#### `cleanup_resources`
+Deletes the Azure resource group and all related resources.
+
+---
+
+###  Output
+
+After deployment, connection details are saved to:
+
+```bash
+./{VM_NAME}_connect.txt
+```
+
+Includes:
+- Public IP
+- SSH username
+- SSH private key path
+- Ports
+
+---
+
+### Cleanup
+
+To automatically delete the resource group after deployment:
+
+```bash
+--cleanup
+```
+
+Or interactively confirm cleanup at the end.
+
+---
+
+### Prerequisites
+
+- Azure CLI (`az`)
+- SSH + rsync
+- Docker + Compose support on the VM
+- Permissions to create resources in Azure
+
+---
+
+### Example App Structure
+
+Your app should be in a folder called `app/` relative to the script:
+
+```
+.
+├── deploy_vm_webapp.sh
+└── app/
+    ├── docker-compose.yml
+    └── ...
+```
+
+---
+
+### SSH Access
+
+After creation, connect easily:
+
+```bash
+ssh -i ~/.ssh/vm1_id_rsa azureuser@<VM_PUBLIC_IP>
+```
+
+You may also add the key to your SSH agent or `~/.ssh/config` to avoid the `-i` flag.
