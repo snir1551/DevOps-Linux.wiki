@@ -369,12 +369,24 @@ az storage account delete --name snirstorageacct --resource-group myResourceGrou
 
 ## Task 6 – Script the Entire Deployment 
 
+### Login before executing the script :
+
+```bash
+# to login:
+az login --use-device-code
+
+# to see list of accounts associated
+az account list --output table
+
+# to choose which one to apply
+az account set --subscription "YOUR_SUBSCRIPTION_NAME"
+```
 
 ### Azure VM Deployment Script
 
 https://github.com/snir1551/DevOps-Linux/blob/main/week8/week8_practice/deploy_vm_webapp.sh
 
-### 🔧 Features
+#### Features
 
 - Interactive or CLI-based setup
 - Generates SSH key (if not exists)
@@ -387,9 +399,9 @@ https://github.com/snir1551/DevOps-Linux/blob/main/week8/week8_practice/deploy_v
 
 ---
 
-###  How to Use
+####  How to Use
 
-#### Option 1: Interactive Mode
+##### Option 1: Interactive Mode
 
 ```bash
 ./deploy_vm_webapp.sh --interactive
@@ -402,7 +414,7 @@ You will be prompted for:
 - Admin username (e.g. `azureuser`)
 - Ports to open (e.g. `3000,3001`)
 
-#### Option 2: Command-Line Flags
+##### Option 2: Command-Line Flags
 
 ```bash
 ./deploy_vm_webapp.sh \
@@ -417,44 +429,44 @@ You will be prompted for:
 
 ---
 
-### Script Breakdown (Functions)
+#### Script Breakdown (Functions)
 
-#### `interactive_mode`
+##### `interactive_mode`
 Prompts the user for inputs and runs the script in interactive mode.
 
-#### `parse_arguments`
+##### `parse_arguments`
 Parses command-line arguments like `--vm-name`, `--location`, etc.
 
-#### `validate_inputs`
+##### `validate_inputs`
 Ensures required inputs like resource group and VM name are provided.
 
-#### `check_dependencies`
+##### `check_dependencies`
 Enables dependent operations like VM creation when deploying or opening ports.
 
-#### `create_resource_group`
+##### `create_resource_group`
 Creates a new Azure resource group if it doesn't exist.
 
-#### `generate_ssh_key`
+##### `generate_ssh_key`
 Generates a 2048-bit RSA SSH key and saves it to `~/.ssh/{VM_NAME}_id_rsa`.
 
-#### `create_vm`
+##### `create_vm`
 Creates an Ubuntu VM with the specified configuration and saves SSH info to a text file.
 
-#### `open_ports`
+##### `open_ports`
 Configures NSG rules to open inbound ports like 3000 or 3001.
 
-#### `deploy_app`
+##### `deploy_app`
 Uploads files (excluding `node_modules`) to the VM and starts the app with Docker Compose.
 
-#### `setup_vm_environment`
+##### `setup_vm_environment`
 Sets up Docker and swap memory on the VM (1GB swap if not present).
 
-#### `cleanup_resources`
+##### `cleanup_resources`
 Deletes the Azure resource group and all related resources.
 
 ---
 
-###  Output
+####  Output
 
 After deployment, connection details are saved to:
 
@@ -470,7 +482,7 @@ Includes:
 
 ---
 
-### Cleanup
+#### Cleanup
 
 To automatically delete the resource group after deployment:
 
@@ -482,7 +494,7 @@ Or interactively confirm cleanup at the end.
 
 ---
 
-### Prerequisites
+#### Prerequisites
 
 - Azure CLI (`az`)
 - SSH + rsync
@@ -505,7 +517,7 @@ Your app should be in a folder called `app/` relative to the script:
 
 ---
 
-### SSH Access
+#### SSH Access
 
 After creation, connect easily:
 
