@@ -5,7 +5,7 @@
 
 ## GitHub Actions Flow:
 
-![image](https://github.com/user-attachments/assets/6ac4592d-83e9-4e00-bfe4-be5204908477)
+![image](https://github.com/user-attachments/assets/2acf159a-b23b-4e4f-bd7d-dcea4fc88ebb)
 
 ## Before and after VM restart:
 
