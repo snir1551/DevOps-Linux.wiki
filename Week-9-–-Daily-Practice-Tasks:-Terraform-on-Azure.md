@@ -207,10 +207,117 @@ terraform apply
 - This shows you a preview of what Terraform is going to do – what resources it will create, change, or destroy.
 - It does not apply any changes yet. It's a dry-run for safety.
 
-5. Verify in Azure Portal
+### 5.
+
+```
+terraform state list
+```
+
+### 6. Verify in Azure Portal
 
 - Go to the [Azure Portal](https://portal.azure.com/), search for the resource group named mtc-resources, and verify:
 
 - It exists in the "Israel Central" region.
 
 - It has the tag environment = dev.
+
+
+
+## Task 3 – Define and Deploy a Virtual Machine
+
+### 1. main.tf Additions:
+```
+resource "azurerm_virtual_network" "mtc-vn" {
+  name                = "mtc-network"
+  resource_group_name = azurerm_resource_group.mtc-rg.name
+  location            = azurerm_resource_group.mtc-rg.location
+  address_space       = ["10.123.0.0/16"]
+  tags = {
+    environment = "dev"
+  }
+}
+
+resource "azurerm_subnet" "mtc-subnet" {
+  name                 = "mtc-subnet"
+  resource_group_name  = azurerm_resource_group.mtc-rg.name
+  virtual_network_name = azurerm_virtual_network.mtc-vn.name
+  address_prefixes     = ["10.123.1.0/24"]
+}
+
+resource "azurerm_network_security_group" "mtc-nsg" {
+  name                = "mtc-network"
+  location            = azurerm_resource_group.mtc-rg.location
+  resource_group_name = azurerm_resource_group.mtc-rg.name
+
+  tags = {
+    environment = "dev"
+  }
+}
+
+resource "azurerm_network_security_rule" "mtc-dev-rule" {
+  name                        = "mtc-dev-rule"
+  priority                    = 100
+  direction                   = "Inbound"
+  access                      = "Allow"
+  protocol                    = "*"
+  source_port_range           = "*"
+  destination_port_ranges     = ["22"]
+  source_address_prefix       = "*"
+  destination_address_prefix  = "*"
+  resource_group_name         = azurerm_resource_group.mtc-rg.name
+  network_security_group_name = azurerm_network_security_group.mtc-nsg.name
+}
+
+resource "azurerm_subnet_network_security_group_association" "mtc-subnet-nsg-association" {
+  subnet_id                 = azurerm_subnet.mtc-subnet.id
+  network_security_group_id = azurerm_network_security_group.mtc-nsg.id
+}
+
+resource "azurerm_public_ip" "mtc-ip" {
+  name                = "mtc-ip"
+  location            = azurerm_resource_group.mtc-rg.location
+  resource_group_name = azurerm_resource_group.mtc-rg.name
+  allocation_method   = "Static"
+
+  tags = {
+    environment = "dev"
+  }
+
+}
+
+resource "azurerm_network_interface" "mtc-nic" {
+  name                = "mtc-nic"
+  location            = azurerm_resource_group.mtc-rg.location
+  resource_group_name = azurerm_resource_group.mtc-rg.name
+
+  ip_configuration {
+    name                          = "internal"
+    subnet_id                     = azurerm_subnet.mtc-subnet.id
+    private_ip_address_allocation = "Dynamic"
+    public_ip_address_id          = azurerm_public_ip.mtc-ip.id
+  }
+
+  tags = {
+    environment = "dev"
+  }
+  
+}
+```
+
+### 2. Apply the Configuration
+```
+terraform plan
+terraform apply -auto-approve
+```
+
+### 3. Verify State & IPs
+```
+terraform state list
+```
+
+### 4. See detailed information (e.g., assigned IP addresses):
+
+```
+terraform state show azurerm_network_interface.mtc-nic
+terraform state show azurerm_public_ip.mtc-ip
+```
