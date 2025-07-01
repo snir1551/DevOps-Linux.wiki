@@ -221,6 +221,7 @@ terraform state list
 
 - It has the tag environment = dev.
 
+![image](https://github.com/user-attachments/assets/7603cb82-4e29-484a-a2a8-b3a0b903ffa8)
 
 
 ## Task 3 – Define and Deploy a Virtual Machine
@@ -450,7 +451,6 @@ variable "resource_group" {
   type = object({
     name     = string
     location = string
-    tags     = map(string)
   })
   default = {
     name     = "mtc-resources"
@@ -473,7 +473,6 @@ variable "virtual_network" {
   type = object({
     name          = string
     address_space = list(string)
-    tags          = map(string)
   })
   default = {
     name          = "mtc-network"
@@ -501,7 +500,6 @@ variable "network_security_group" {
   description = "NSG configuration"
   type = object({
     name = string
-    tags = map(string)
   })
   default = {
     name = "mtc-nsg"
@@ -514,7 +512,6 @@ variable "public_ip" {
   type = object({
     name              = string
     allocation_method = string
-    tags              = map(string)
   })
   default = {
     name              = "mtc-ip"
@@ -529,7 +526,6 @@ variable "network_interface" {
     name = string
     ip_configuration_name = string
     private_ip_allocation = string
-    tags = map(string)
   })
   default = {
     name = "mtc-nic"
@@ -546,7 +542,6 @@ variable "virtual_machine" {
     size         = string
     admin_user   = string
     ssh_key_path = string
-    tags         = map(string)
   })
   default = {
     name         = "mtc-vm"
@@ -589,7 +584,7 @@ resource "azurerm_resource_group" "mtc-rg" {
   location = var.resource_group.location
 
   tags = {
-    environment = var.global_tags.environment
+    environment = var.common_tags.environment
   }
 }
 
@@ -599,7 +594,7 @@ resource "azurerm_virtual_network" "mtc-vn" {
   location            = azurerm_resource_group.mtc-rg.location
   address_space       = var.virtual_network.address_space
   tags = {
-    environment = var.global_tags.environment
+    environment = var.common_tags.environment
   }
 }
 
@@ -611,17 +606,17 @@ resource "azurerm_subnet" "mtc-subnet" {
 }
 
 resource "azurerm_network_security_group" "mtc-nsg" {
-  name                = var.nsg.name
+  name                = var.network_security_group.name
   location            = azurerm_resource_group.mtc-rg.location
   resource_group_name = azurerm_resource_group.mtc-rg.name
 
   tags = {
-    environment = var.global_tags.environment
+    environment = var.common_tags.environment
   }
 }
 
 resource "azurerm_network_security_rule" "mtc-dev-rule" {
-  name                        = var.nsg.rule_name
+  name                        = var.network_security_group.name
   priority                    = 100
   direction                   = "Inbound"
   access                      = "Allow"
@@ -646,25 +641,25 @@ resource "azurerm_public_ip" "mtc-ip" {
   allocation_method   = "Static"
 
   tags = {
-    environment = var.global_tags.environment
+    environment = var.common_tags.environment
   }
 
 }
 
 resource "azurerm_network_interface" "mtc-nic" {
-  name                = var.nic.name
+  name                = var.network_interface.name
   location            = azurerm_resource_group.mtc-rg.location
   resource_group_name = azurerm_resource_group.mtc-rg.name
 
   ip_configuration {
-    name                          = "internal"
+    name                          = var.network_interface.ip_configuration_name
     subnet_id                     = azurerm_subnet.mtc-subnet.id
-    private_ip_address_allocation = "Dynamic"
+    private_ip_address_allocation = var.network_interface.private_ip_allocation
     public_ip_address_id          = azurerm_public_ip.mtc-ip.id
   }
 
   tags = {
-    environment = var.global_tags.environment
+    environment = var.common_tags.environment
   }
 
 }
@@ -680,7 +675,7 @@ resource "azurerm_linux_virtual_machine" "mtc-vm" {
 
   admin_ssh_key {
     username   = var.virtual_machine.admin_user
-    public_key = var.virtual_machine.ssh_key_path
+    public_key = file(var.virtual_machine.ssh_key_path)
   }
 
 
@@ -697,7 +692,7 @@ resource "azurerm_linux_virtual_machine" "mtc-vm" {
   }
 
   tags = {
-    environment = var.global_tags.environment
+    environment = var.common_tags.environment
   }
 
 }
@@ -740,3 +735,555 @@ Access important values like public IPs, resource IDs, VM names, etc.
 Reference outputs in other Terraform modules or automation scripts.
 
 Provide immediate feedback to users (e.g., a developer can copy/paste an SSH command to connect to the VM).
+
+
+You can run:
+
+```
+terraform output
+```
+To see all defined outputs after deployment. This is especially helpful when working in teams or CI/CD pipelines.
+
+
+
+## Task 4 – Organize Terraform Code with Modules
+
+### Folder Structure:
+
+```text
+.
+├── main.tf                          # Root file that calls modules
+├── variables.tf                    # All input variables for root module
+├── outputs.tf                      # Outputs from root module (optional)
+├── terraform.tfvars                # (Optional) override default variables
+├── providers.tf                    # Provider definitions
+├── README.md                       # Project documentation
+│
+├── modules/
+│   ├── resource_group/
+│   │   ├── main.tf
+│   │   ├── variables.tf
+│   │   └── outputs.tf
+│   │
+│   ├── network/
+│   │   ├── main.tf
+│   │   ├── variables.tf
+│   │   └── outputs.tf
+│   │
+│   └── virtual_machine/
+│       ├── main.tf
+│       ├── variables.tf
+│       └── outputs.tf
+│
+└── .terraform.lock.hcl             # Auto-generated lock file
+
+```
+
+
+modules/resource_group/main.tf
+
+```
+resource "azurerm_resource_group" "this" {
+  name     = var.resource_group.name
+  location = var.resource_group.location
+  tags     = var.tags
+}
+```
+
+modules/resource_group/variables.tf
+
+```
+variable "resource_group" {
+  description = "Resource group configuration"
+  type = object({
+    name     = string
+    location = string
+  })
+}
+
+variable "tags" {
+  description = "Tags for the resource group"
+  type        = map(string)
+}
+```
+
+modules/resource_group/outputs.tf
+
+```
+output "resource_group_name" {
+  value = azurerm_resource_group.this.name
+}
+
+output "resource_group_location" {
+  value = azurerm_resource_group.this.location
+}
+```
+
+modules/network/main.tf
+
+```
+resource "azurerm_virtual_network" "this" {
+  name                = var.virtual_network.name
+  resource_group_name = var.resource_group_name
+  location            = var.location
+  address_space       = var.virtual_network.address_space
+  tags                = var.tags
+}
+
+resource "azurerm_subnet" "this" {
+  name                 = var.subnet.name
+  resource_group_name  = var.resource_group_name
+  virtual_network_name = azurerm_virtual_network.this.name
+  address_prefixes     = var.subnet.address_prefix
+}
+
+resource "azurerm_network_security_group" "this" {
+  name                = var.nsg.name
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  tags                = var.tags
+}
+
+resource "azurerm_network_security_rule" "this" {
+  name                        = var.nsg.rule_name
+  priority                    = 100
+  direction                   = "Inbound"
+  access                      = "Allow"
+  protocol                    = "*"
+  source_port_range           = "*"
+  destination_port_ranges     = ["22"]
+  source_address_prefix       = "*"
+  destination_address_prefix  = "*"
+  resource_group_name         = var.resource_group_name
+  network_security_group_name = azurerm_network_security_group.this.name
+}
+
+resource "azurerm_subnet_network_security_group_association" "this" {
+  subnet_id                 = azurerm_subnet.this.id
+  network_security_group_id = azurerm_network_security_group.this.id
+}
+```
+
+modules/network/variables.tf
+
+```
+variable "resource_group_name" {
+  type        = string
+  description = "Name of the resource group"
+}
+
+variable "location" {
+  type        = string
+  description = "Azure region"
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Common tags"
+}
+
+variable "virtual_network" {
+  type = object({
+    name          = string
+    address_space = list(string)
+  })
+}
+
+variable "subnet" {
+  type = object({
+    name           = string
+    address_prefix = list(string)
+  })
+}
+
+variable "nsg" {
+  type = object({
+    name      = string
+    rule_name = string
+  })
+}
+```
+
+modules/network/outputs.tf
+
+```
+output "subnet_id" {
+  value = azurerm_subnet.this.id
+}
+
+output "nsg_id" {
+  value = azurerm_network_security_group.this.id
+}
+
+output "virtual_network_name" {
+  description = "The name of the virtual network"
+  value       = azurerm_virtual_network.this.name
+}
+```
+
+modules/vm/main.tf
+
+```
+resource "azurerm_public_ip" "this" {
+  name                = var.vm.public_ip_name
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  allocation_method   = var.vm.public_ip_alloc
+  tags                = var.tags
+}
+
+resource "azurerm_network_interface" "this" {
+  name                = var.vm.nic_name
+  location            = var.location
+  resource_group_name = var.resource_group_name
+
+  ip_configuration {
+    name                          = var.vm.ip_config_name
+    subnet_id                     = var.subnet_id
+    private_ip_address_allocation = var.vm.private_ip_alloc
+    public_ip_address_id          = azurerm_public_ip.this.id
+  }
+
+  tags = var.tags
+}
+
+resource "azurerm_linux_virtual_machine" "this" {
+  name                = var.vm.name
+  resource_group_name = var.resource_group_name
+  location            = var.location
+  size                = var.vm.size
+  admin_username      = var.vm.admin_user
+
+  network_interface_ids = [azurerm_network_interface.this.id]
+
+  admin_ssh_key {
+    username   = var.vm.admin_user
+    public_key = file(var.vm.ssh_key_path)
+  }
+
+  os_disk {
+    caching              = var.vm.disk_caching
+    storage_account_type = var.vm.disk_storage_type
+  }
+
+  source_image_reference {
+    publisher = "Canonical"
+    offer     = "0001-com-ubuntu-server-jammy"
+    sku       = "22_04-lts-gen2"
+    version   = "latest"
+  }
+
+  tags = var.tags
+}
+```
+
+modules/vm/variables.tf
+
+```
+# modules/virtual_machine/variables.tf
+
+variable "resource_group_name" {
+  type        = string
+  description = "Resource group name"
+}
+
+variable "location" {
+  type        = string
+  description = "Azure region"
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Common tags"
+}
+
+variable "subnet_id" {
+  description = "ID of the subnet to associate with the NIC"
+  type        = string
+}
+
+variable "vm" {
+  description = "Virtual machine configuration"
+  type = object({
+    name                = string
+    size                = string
+    admin_user          = string
+    ssh_key_path        = string
+    nic_name            = string
+    ip_config_name      = string
+    private_ip_alloc    = string
+    public_ip_name      = string
+    public_ip_alloc     = string
+    disk_caching        = string
+    disk_storage_type   = string
+  })
+}
+```
+
+modules/vm/outputs.tf
+
+```
+output "public_ip_address" {
+  description = "Public IP address of the virtual machine"
+  value       = azurerm_public_ip.this.ip_address
+}
+
+output "virtual_machine_id" {
+  description = "ID of the virtual machine"
+  value       = azurerm_linux_virtual_machine.this.id
+}
+
+output "virtual_machine_name" {
+  description = "Name of the virtual machine"
+  value       = azurerm_linux_virtual_machine.this.name
+}
+
+output "network_interface_id" {
+  description = "ID of the network interface"
+  value       = azurerm_network_interface.this.id
+}
+
+output "ssh_connection_command" {
+  description = "SSH command to connect to the virtual machine"
+  value       = "ssh -i ${var.vm.ssh_key_path} ${var.vm.admin_user}@${azurerm_public_ip.this.ip_address}"
+}
+```
+
+main.tf
+
+
+```
+terraform {
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "~> 3.0"
+    }
+  }
+}
+
+provider "azurerm" {
+  features {}
+}
+
+
+module "resource_group" {
+  source         = "./modules/resource_group"
+  resource_group = var.resource_group
+  tags           = var.common_tags
+}
+
+module "network" {
+  source              = "./modules/network"
+  resource_group_name = module.resource_group.resource_group_name
+  location            = module.resource_group.resource_group_location
+  tags                = var.common_tags
+
+  virtual_network = {
+    name          = var.virtual_network.name
+    address_space = var.virtual_network.address_space
+  }
+
+  subnet = {
+    name           = var.subnet.name
+    address_prefix = var.subnet.address_prefix
+  }
+
+  nsg = {
+    name      = var.network_security_group.name
+    rule_name = "ssh-rule"
+  }
+}
+
+
+module "vm" {
+  source              = "./modules/vm"
+  resource_group_name = module.resource_group.resource_group_name
+  location            = module.resource_group.resource_group_location
+  subnet_id           = module.network.subnet_id
+  tags                = var.common_tags
+  vm                  = var.virtual_machine
+}
+
+```
+
+variables.tf
+
+```
+# Resource Group
+variable "resource_group" {
+  description = "Resource group configuration"
+  type = object({
+    name     = string
+    location = string
+  })
+  default = {
+    name     = "mtc-resources"
+    location = "Israel Central"
+  }
+}
+
+variable "common_tags" {
+  description = "Tags applied to all resources"
+  type        = map(string)
+  default = {
+    environment = "dev"
+  }
+}
+
+
+# Virtual Network
+variable "virtual_network" {
+  description = "Virtual network configuration"
+  type = object({
+    name          = string
+    address_space = list(string)
+  })
+  default = {
+    name          = "mtc-network"
+    address_space = ["10.123.0.0/16"]
+  }
+}
+
+
+# Subnet
+variable "subnet" {
+  description = "Subnet configuration"
+  type = object({
+    name           = string
+    address_prefix = list(string)
+  })
+  default = {
+    name           = "mtc-subnet"
+    address_prefix = ["10.123.1.0/24"]
+  }
+}
+
+
+# Network Security Group
+variable "network_security_group" {
+  description = "NSG configuration"
+  type = object({
+    name = string
+  })
+  default = {
+    name = "mtc-nsg"
+  }
+}
+
+# Public IP
+variable "public_ip" {
+  description = "Public IP configuration"
+  type = object({
+    name              = string
+    allocation_method = string
+  })
+  default = {
+    name              = "mtc-ip"
+    allocation_method = "Static"
+  }
+}
+
+# Network Interface
+variable "network_interface" {
+  description = "NIC configuration"
+  type = object({
+    name                  = string
+    ip_configuration_name = string
+    private_ip_allocation = string
+  })
+  default = {
+    name                  = "mtc-nic"
+    ip_configuration_name = "internal"
+    private_ip_allocation = "Dynamic"
+  }
+}
+
+variable "virtual_machine" {
+  description = "Virtual machine configuration"
+  type = object({
+    name              = string
+    size              = string
+    admin_user        = string
+    ssh_key_path      = string
+    public_ip_name    = string
+    public_ip_alloc   = string
+    nic_name          = string
+    ip_config_name    = string
+    private_ip_alloc  = string
+    disk_caching      = string
+    disk_storage_type = string
+  })
+  default = {
+    name              = "mtc-vm"
+    size              = "Standard_B1s"
+    admin_user        = "azureuser"
+    ssh_key_path      = "~/.ssh/mtcazurekey.pub"
+    public_ip_name    = "mtc-ip"
+    public_ip_alloc   = "Static"
+    nic_name          = "mtc-nic"
+    ip_config_name    = "internal"
+    private_ip_alloc  = "Dynamic"
+    disk_caching      = "ReadWrite"
+    disk_storage_type = "Standard_LRS"
+  }
+}
+```
+
+outputs.tf
+
+```
+output "resource_group_name" {
+  description = "The name of the resource group"
+  value       = module.resource_group.resource_group_name
+}
+
+output "public_ip_address" {
+  description = "Public IP address of the virtual machine"
+  value       = module.vm.public_ip_address
+}
+
+output "virtual_machine_id" {
+  description = "ID of the deployed virtual machine"
+  value       = module.vm.virtual_machine_id
+}
+
+output "virtual_machine_name" {
+  description = "Name of the deployed virtual machine"
+  value       = module.vm.virtual_machine_name
+}
+
+output "ssh_connection_command" {
+  description = "SSH command to connect to the virtual machine"
+  value       = module.vm.ssh_connection_command
+}
+```
+
+In Terraform, a module is a container for multiple resources that are used together. Modules let you organize, reuse, and abstract parts of your infrastructure code, making it easier to manage large or complex projects.
+
+Use modules when:
+
+- You want to reuse infrastructure logic in different places.
+
+- You're working on complex infrastructure with many components.
+
+- You're deploying to multiple environments (e.g., dev, staging, prod).
+
+- You want to organize code into logical units.
+
+- You don’t have to use modules in simple or one-time projects.
+
+Each module usually contains the following files:
+
+Test the modularized setup:
+
+```
+terraform plan
+terraform apply
+```
+
+Result:
+
+![image](https://github.com/user-attachments/assets/634ef104-b99e-4ce3-b13f-dda0721af6be)
+
+
