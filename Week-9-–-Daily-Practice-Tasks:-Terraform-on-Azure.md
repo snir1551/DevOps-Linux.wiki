@@ -304,6 +304,108 @@ resource "azurerm_network_interface" "mtc-nic" {
 }
 ```
 
+#### explanation code:
+
+Component | Terraform Resource | Description
+-- | -- | --
+VM | azurerm_linux_virtual_machine | Defines an Ubuntu VM with SSH-based admin access (no password). 
+NIC | azurerm_network_interface | Connects the VM to the network and assigns public/private IP
+Public IP | azurerm_public_ip | Allocates a static IP for remote access
+NSG | azurerm_network_security_group, azurerm_network_security_rule, azurerm_subnet_network_security_group_association | Secures the subnet and opens port 22 (SSH)
+
+- Virtual Machine Definition with SSH Access:
+
+
+Line | Explanation
+-- | --
+resource "azurerm_linux_virtual_machine" "mtc-vm" | Defines a new Linux virtual machine in Azure. "mtc-vm" is the local name used in Terraform.
+name = "mtc-vm" | Sets the actual name of the VM in Azure.
+resource_group_name, location | References the previously created resource group and region.
+size = "Standard_B1s" | Specifies a small, cost-effective VM size. Ideal for testing or training environments.
+admin_username = "azureuser" | Defines the username used to access the VM. You'll log in with ssh azureuser@<public-ip>.
+network_interface_ids = [...] | Connects the VM to the defined network interface.
+admin_ssh_key block | Specifies the public SSH key to allow secure login without a password.
+username = "azureuser" | Must match the admin_username value above.
+public_key = file("~/.ssh/mtcazurekey.pub") | Loads your local public key file (created using ssh-keygen). Ensure the file exists and path is correct.
+os_disk { ... } | Configures the OS disk with caching and storage type.
+source_image_reference | Specifies the OS image to use (Ubuntu 22.04 LTS from Canonical).
+tags | Adds metadata for organization and filtering in Azure.
+
+
+- Define Network Interface (NIC):
+
+Line | Explanation
+-- | --
+resource "azurerm_network_interface" "mtc-nic" | Creates a network interface to attach to the VM.
+name = "mtc-nic" | Name of the NIC.
+location, resource_group_name | Standard linking to resource group and region.
+ip_configuration { ... } | Configures the NIC with:
+→ name = "internal" | Name of the IP config.
+→ subnet_id = ... | Connects NIC to a specific subnet.
+→ private_ip_address_allocation = "Dynamic" | Internal IP will be assigned automatically.
+→ public_ip_address_id = ... | Links this NIC to a public IP.
+tags = ... | Tags the NIC as dev.
+
+
+- Define Public IP Address
+
+Line | Explanation
+-- | --
+resource "azurerm_public_ip" "mtc-ip" | Creates a static public IP.
+allocation_method = "Static" | IP will not change (important for CI/CD and consistency).
+tags = ... | Tags the IP as dev.
+
+- Define Network Security Group (NSG)
+
+Line | Explanation
+-- | --
+azurerm_network_security_group | Creates an NSG (firewall).
+azurerm_network_security_rule | Allows SSH (port 22) access from anywhere.
+azurerm_subnet_network_security_group_association | Binds the NSG to the subnet (so it affects NICs inside).
+
+
+### 2. To securely connect to your Azure Virtual Machine using SSH, you need to generate an SSH key pair.
+
+#### Step 1: Generate SSH Key
+
+Run the following command in your terminal:
+
+```bash
+ssh-keygen -t rsa -b 4096 -f ~/.ssh/mtcazurekey
+```
+
+Option | Description
+-- | --
+ssh-keygen | Command to generate a new SSH key pair
+-t rsa | Specifies the key type as RSA
+-b 4096 | Sets the key length to 4096 bits for better security
+-f ~/.ssh/mtcazurekey | Path and filename for the key pair (you can customize it)
+
+- You can press Enter when prompted for a passphrase unless you want to secure it with a password.
+
+#### Step 2: Confirm the Keys Were Created
+
+```bash
+ls ~/.ssh/mtcazurekey*
+```
+
+Expected output:
+```
+/home/youruser/.ssh/mtcazurekey       # Private key (keep this safe and private)
+/home/youruser/.ssh/mtcazurekey.pub   # Public key (this will be used in Terraform)
+```
+
+#### Step 3: Use Public Key in Terraform
+
+In your main.tf, we used the public key like this:
+
+```
+admin_ssh_key {
+  username   = "azureuser"
+  public_key = file("~/.ssh/mtcazurekey.pub")
+}
+```
+
 ### 2. Apply the Configuration
 ```
 terraform plan
@@ -315,9 +417,31 @@ terraform apply -auto-approve
 terraform state list
 ```
 
-### 4. See detailed information (e.g., assigned IP addresses):
+### 4. View Detailed VM and IP Information
+
+#### List All Managed Resources:
+```
+terraform state show 
+```
+This will show you all the resources Terraform is currently managing. Look for a line like:
+azurerm_linux_virtual_machine.mtc-vm
+
+
+Inspect the Virtual Machine Resource:
+```
+terraform state show azurerm_linux_virtual_machine.mtc-vm
+```
+
+This command will output all properties of the VM, including the attached public IP. Look for:
+- public_ip_address = ...
+
+#### Step 4: Connect to the VM
+
+Once deployed, use the private key to connect to your VM:
 
 ```
-terraform state show azurerm_network_interface.mtc-nic
-terraform state show azurerm_public_ip.mtc-ip
+ssh -i ~/.ssh/mtcazurekey azureuser@<PUBLIC_IP>
 ```
+
+Replace <PUBLIC_IP> with the actual public IP of your virtual machine (you can find it in the Azure Portal or using terraform output).
+
