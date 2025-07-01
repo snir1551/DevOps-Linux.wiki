@@ -412,16 +412,11 @@ terraform plan
 terraform apply -auto-approve
 ```
 
-### 3. Verify State & IPs
-```
-terraform state list
-```
-
 ### 4. View Detailed VM and IP Information
 
 #### List All Managed Resources:
 ```
-terraform state show 
+terraform state list
 ```
 This will show you all the resources Terraform is currently managing. Look for a line like:
 azurerm_linux_virtual_machine.mtc-vm
@@ -435,7 +430,7 @@ terraform state show azurerm_linux_virtual_machine.mtc-vm
 This command will output all properties of the VM, including the attached public IP. Look for:
 - public_ip_address = ...
 
-#### Step 4: Connect to the VM
+### 5. Connect to the VM
 
 Once deployed, use the private key to connect to your VM:
 
@@ -445,3 +440,303 @@ ssh -i ~/.ssh/mtcazurekey azureuser@<PUBLIC_IP>
 
 Replace <PUBLIC_IP> with the actual public IP of your virtual machine (you can find it in the Azure Portal or using terraform output).
 
+
+### 6. Create file variables.tf
+
+```
+# Resource Group
+variable "resource_group" {
+  description = "Resource group configuration"
+  type = object({
+    name     = string
+    location = string
+    tags     = map(string)
+  })
+  default = {
+    name     = "mtc-resources"
+    location = "Israel Central"
+  }
+}
+
+variable "common_tags" {
+  description = "Tags applied to all resources"
+  type        = map(string)
+  default     = {
+    environment = "dev"
+  }
+}
+
+
+# Virtual Network
+variable "virtual_network" {
+  description = "Virtual network configuration"
+  type = object({
+    name          = string
+    address_space = list(string)
+    tags          = map(string)
+  })
+  default = {
+    name          = "mtc-network"
+    address_space = ["10.123.0.0/16"]
+  }
+}
+
+
+# Subnet
+variable "subnet" {
+  description = "Subnet configuration"
+  type = object({
+    name           = string
+    address_prefix = list(string)
+  })
+  default = {
+    name           = "mtc-subnet"
+    address_prefix = ["10.123.1.0/24"]
+  }
+}
+
+
+# Network Security Group
+variable "network_security_group" {
+  description = "NSG configuration"
+  type = object({
+    name = string
+    tags = map(string)
+  })
+  default = {
+    name = "mtc-nsg"
+  }
+}
+
+# Public IP
+variable "public_ip" {
+  description = "Public IP configuration"
+  type = object({
+    name              = string
+    allocation_method = string
+    tags              = map(string)
+  })
+  default = {
+    name              = "mtc-ip"
+    allocation_method = "Static"
+  }
+}
+
+# Network Interface
+variable "network_interface" {
+  description = "NIC configuration"
+  type = object({
+    name = string
+    ip_configuration_name = string
+    private_ip_allocation = string
+    tags = map(string)
+  })
+  default = {
+    name = "mtc-nic"
+    ip_configuration_name = "internal"
+    private_ip_allocation = "Dynamic"
+  }
+}
+
+# Virtual Machine
+variable "virtual_machine" {
+  description = "Virtual machine configuration"
+  type = object({
+    name         = string
+    size         = string
+    admin_user   = string
+    ssh_key_path = string
+    tags         = map(string)
+  })
+  default = {
+    name         = "mtc-vm"
+    size         = "Standard_B1s"
+    admin_user   = "azureuser"
+    ssh_key_path = "~/.ssh/mtcazurekey.pub"
+    tags         = { environment = "dev" }
+  }
+}
+``` 
+
+variables.tf – Input Variable Definitions
+The variables.tf file is where we define input variables used throughout the Terraform configuration. Instead of hardcoding values (like names, locations, IP ranges, or VM sizes) directly in main.tf, we define them here as variables to make our code:
+
+- Reusable – same config can be used in different environments (e.g., dev, prod).
+
+- Clean and maintainable – no need to repeat values across files.
+
+- Flexible – can override variables using CLI, environment, or .tfvars.
+
+
+2. update your main.tf file:
+
+```
+terraform {
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "~> 3.0"
+    }
+  }
+}
+
+provider "azurerm" {
+  features {}
+}
+
+resource "azurerm_resource_group" "mtc-rg" {
+  name     = var.resource_group.name
+  location = var.resource_group.location
+
+  tags = {
+    environment = var.global_tags.environment
+  }
+}
+
+resource "azurerm_virtual_network" "mtc-vn" {
+  name                = var.virtual_network.name
+  resource_group_name = azurerm_resource_group.mtc-rg.name
+  location            = azurerm_resource_group.mtc-rg.location
+  address_space       = var.virtual_network.address_space
+  tags = {
+    environment = var.global_tags.environment
+  }
+}
+
+resource "azurerm_subnet" "mtc-subnet" {
+  name                 = var.subnet.name
+  resource_group_name  = azurerm_resource_group.mtc-rg.name
+  virtual_network_name = azurerm_virtual_network.mtc-vn.name
+  address_prefixes     = var.subnet.address_prefix
+}
+
+resource "azurerm_network_security_group" "mtc-nsg" {
+  name                = var.nsg.name
+  location            = azurerm_resource_group.mtc-rg.location
+  resource_group_name = azurerm_resource_group.mtc-rg.name
+
+  tags = {
+    environment = var.global_tags.environment
+  }
+}
+
+resource "azurerm_network_security_rule" "mtc-dev-rule" {
+  name                        = var.nsg.rule_name
+  priority                    = 100
+  direction                   = "Inbound"
+  access                      = "Allow"
+  protocol                    = "*"
+  source_port_range           = "*"
+  destination_port_ranges     = ["22"]
+  source_address_prefix       = "*"
+  destination_address_prefix  = "*"
+  resource_group_name         = azurerm_resource_group.mtc-rg.name
+  network_security_group_name = azurerm_network_security_group.mtc-nsg.name
+}
+
+resource "azurerm_subnet_network_security_group_association" "mtc-subnet-nsg-association" {
+  subnet_id                 = azurerm_subnet.mtc-subnet.id
+  network_security_group_id = azurerm_network_security_group.mtc-nsg.id
+}
+
+resource "azurerm_public_ip" "mtc-ip" {
+  name                = var.public_ip.name
+  location            = azurerm_resource_group.mtc-rg.location
+  resource_group_name = azurerm_resource_group.mtc-rg.name
+  allocation_method   = "Static"
+
+  tags = {
+    environment = var.global_tags.environment
+  }
+
+}
+
+resource "azurerm_network_interface" "mtc-nic" {
+  name                = var.nic.name
+  location            = azurerm_resource_group.mtc-rg.location
+  resource_group_name = azurerm_resource_group.mtc-rg.name
+
+  ip_configuration {
+    name                          = "internal"
+    subnet_id                     = azurerm_subnet.mtc-subnet.id
+    private_ip_address_allocation = "Dynamic"
+    public_ip_address_id          = azurerm_public_ip.mtc-ip.id
+  }
+
+  tags = {
+    environment = var.global_tags.environment
+  }
+
+}
+
+resource "azurerm_linux_virtual_machine" "mtc-vm" {
+  name                = var.virtual_machine.name
+  resource_group_name = azurerm_resource_group.mtc-rg.name
+  location            = azurerm_resource_group.mtc-rg.location
+  size                = var.virtual_machine.size
+  admin_username      = var.virtual_machine.admin_user
+
+  network_interface_ids = [azurerm_network_interface.mtc-nic.id]
+
+  admin_ssh_key {
+    username   = var.virtual_machine.admin_user
+    public_key = var.virtual_machine.ssh_key_path
+  }
+
+
+  os_disk {
+    caching              = "ReadWrite"
+    storage_account_type = "Standard_LRS"
+  }
+
+  source_image_reference {
+    publisher = "Canonical"
+    offer     = "0001-com-ubuntu-server-jammy"
+    sku       = "22_04-lts-gen2"
+    version   = "latest"
+  }
+
+  tags = {
+    environment = var.global_tags.environment
+  }
+
+}
+```
+
+3. create new file outputs.tf
+
+```
+output "resource_group_name" {
+  description = "The name of the resource group"
+  value       = azurerm_resource_group.mtc-rg.name
+}
+
+output "public_ip_address" {
+  description = "Public IP address of the virtual machine"
+  value       = azurerm_public_ip.mtc-ip.ip_address
+}
+
+output "virtual_machine_id" {
+  description = "ID of the deployed virtual machine"
+  value       = azurerm_linux_virtual_machine.mtc-vm.id
+}
+
+output "virtual_machine_name" {
+  description = "Name of the deployed virtual machine"
+  value       = azurerm_linux_virtual_machine.mtc-vm.name
+}
+
+output "ssh_connection_command" {
+  description = "SSH command to connect to the virtual machine"
+  value       = "ssh -i ${var.virtual_machine.ssh_key_path} ${var.virtual_machine.admin_user}@${azurerm_public_ip.mtc-ip.ip_address}"
+}
+```
+
+
+The outputs.tf file in Terraform is used to expose useful information from your infrastructure after it has been deployed. This helps you:
+
+Access important values like public IPs, resource IDs, VM names, etc.
+
+Reference outputs in other Terraform modules or automation scripts.
+
+Provide immediate feedback to users (e.g., a developer can copy/paste an SSH command to connect to the VM).
