@@ -744,6 +744,9 @@ terraform output
 ```
 To see all defined outputs after deployment. This is especially helpful when working in teams or CI/CD pipelines.
 
+### Test the deployment and connect to the VM via SSH to verify functionality:
+
+![image](https://github.com/user-attachments/assets/10b8e0f5-0183-4d59-9535-654ddbe60dad)
 
 
 ## Task 4 – Organize Terraform Code with Modules
@@ -1286,4 +1289,104 @@ Result:
 
 ![image](https://github.com/user-attachments/assets/634ef104-b99e-4ce3-b13f-dda0721af6be)
 
+## Task 5 – Remote State with Azure Storage (with Logging & Debugging) 
 
+### Step 1: Create Azure Resources for Remote State
+
+Run the following commands using the Azure CLI:
+
+create terraform_setup.sh:
+```
+#!/bin/bash
+
+RESOURCE_GROUP="tfstate-rg"
+STORAGE_ACCOUNT="snirtfstate"
+CONTAINER_NAME="tfstate"
+LOCATION="Israel Central"
+
+az group create --name $RESOURCE_GROUP --location "$LOCATION"
+
+az storage account create \
+  --name $STORAGE_ACCOUNT \
+  --resource-group $RESOURCE_GROUP \
+  --sku Standard_LRS \
+  --encryption-services blob
+
+az storage container create \
+  --name $CONTAINER_NAME \
+  --account-name $STORAGE_ACCOUNT \
+  --public-access off
+
+echo "Remote state backend setup complete."
+```
+Note: The storage account name (e.g., snirtfstate) must be globally unique.
+
+### Step 2: Create backend.tf
+
+Create a new file called backend.tf and add the following configuration:
+```
+terraform {
+  backend "azurerm" {
+    resource_group_name   = "tfstate-rg"
+    storage_account_name  = "snirtfstate"
+    container_name        = "tfstate"
+    key                   = "terraform.tfstate"
+  }
+}
+```
+
+Do not use var. inside the backend block. The values must be hardcoded or passed via CLI.
+
+
+### Step 3: Reinitialize with terraform init
+
+```
+terraform init
+```
+Terraform will detect the backend configuration and ask to migrate your local state to remote storage.
+Confirm with yes.
+
+
+### Step 4: Test the Remote State
+
+Make a small change to test the setup — for example, update your tags:
+```
+tags = {
+  environment = "prod"
+}
+```
+
+Then run:
+```
+terraform plan
+terraform apply
+```
+You’ll see the changes applied and the updated .tfstate file stored in the Azure Blob container.
+
+
+### Step 5: Enable Logging & Debugging
+
+To print full debug logs in your terminal:
+```
+export TF_LOG=DEBUG
+terraform apply
+```
+
+To save the logs to a file:
+```
+terraform apply 2>&1 | tee tf_debug.log
+```
+
+![image](https://github.com/user-attachments/assets/c648d7a1-fcde-4292-bc59-cb88718ac6a7)
+
+
+Why Use Remote State?
+- Ensures consistency across team members working on the same Terraform project.
+
+- Azure Blob Storage supports locking and secure state storage.
+
+- TF_LOG helps with troubleshooting configuration issues and Terraform internals.
+
+
+
+## Task 6 – Advanced Practice: Import and Cleanup 
