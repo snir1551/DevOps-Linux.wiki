@@ -865,6 +865,29 @@ resource "azurerm_subnet_network_security_group_association" "this" {
   subnet_id                 = azurerm_subnet.this.id
   network_security_group_id = azurerm_network_security_group.this.id
 }
+
+resource "azurerm_public_ip" "this" {
+  name                = var.public_ip.name
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  allocation_method   = var.public_ip.allocation_method
+  tags                = var.tags
+}
+
+resource "azurerm_network_interface" "this" {
+  name                = var.network_interface.name
+  location            = var.location
+  resource_group_name = var.resource_group_name
+
+  ip_configuration {
+    name                          = var.network_interface.ip_configuration_name
+    subnet_id                     = azurerm_subnet.this.id
+    private_ip_address_allocation = var.network_interface.private_ip_allocation
+    public_ip_address_id          = azurerm_public_ip.this.id
+  }
+
+  tags = var.tags
+}
 ```
 
 modules/network/variables.tf
@@ -905,6 +928,23 @@ variable "nsg" {
     rule_name = string
   })
 }
+
+variable "public_ip" {
+  description = "Public IP configuration"
+  type = object({
+    name              = string
+    allocation_method = string
+  })
+}
+
+variable "network_interface" {
+  description = "NIC configuration"
+  type = object({
+    name                  = string
+    ip_configuration_name = string
+    private_ip_allocation = string
+  })
+}
 ```
 
 modules/network/outputs.tf
@@ -922,34 +962,26 @@ output "virtual_network_name" {
   description = "The name of the virtual network"
   value       = azurerm_virtual_network.this.name
 }
+
+output "network_interface_id" {
+  description = "The ID of the network interface (NIC)"
+  value       = azurerm_network_interface.this.id
+}
+
+output "public_ip_id" {
+  description = "The ID of the public IP address"
+  value       = azurerm_public_ip.this.id
+}
+
+output "public_ip_address" {
+  description = "Public IP address of the virtual machine"
+  value       = azurerm_public_ip.this.ip_address
+}
 ```
 
 modules/vm/main.tf
 
 ```
-resource "azurerm_public_ip" "this" {
-  name                = var.vm.public_ip_name
-  location            = var.location
-  resource_group_name = var.resource_group_name
-  allocation_method   = var.vm.public_ip_alloc
-  tags                = var.tags
-}
-
-resource "azurerm_network_interface" "this" {
-  name                = var.vm.nic_name
-  location            = var.location
-  resource_group_name = var.resource_group_name
-
-  ip_configuration {
-    name                          = var.vm.ip_config_name
-    subnet_id                     = var.subnet_id
-    private_ip_address_allocation = var.vm.private_ip_alloc
-    public_ip_address_id          = azurerm_public_ip.this.id
-  }
-
-  tags = var.tags
-}
-
 resource "azurerm_linux_virtual_machine" "this" {
   name                = var.vm.name
   resource_group_name = var.resource_group_name
@@ -957,7 +989,7 @@ resource "azurerm_linux_virtual_machine" "this" {
   size                = var.vm.size
   admin_username      = var.vm.admin_user
 
-  network_interface_ids = [azurerm_network_interface.this.id]
+  network_interface_ids = [var.network_interface_id]
 
   admin_ssh_key {
     username   = var.vm.admin_user
@@ -983,8 +1015,6 @@ resource "azurerm_linux_virtual_machine" "this" {
 modules/vm/variables.tf
 
 ```
-# modules/virtual_machine/variables.tf
-
 variable "resource_group_name" {
   type        = string
   description = "Resource group name"
@@ -1021,16 +1051,17 @@ variable "vm" {
     disk_storage_type   = string
   })
 }
+
+variable "network_interface_id" {
+  description = "The ID of the network interface to attach to the VM"
+  type        = string
+}
+
 ```
 
 modules/vm/outputs.tf
 
 ```
-output "public_ip_address" {
-  description = "Public IP address of the virtual machine"
-  value       = azurerm_public_ip.this.ip_address
-}
-
 output "virtual_machine_id" {
   description = "ID of the virtual machine"
   value       = azurerm_linux_virtual_machine.this.id
@@ -1039,16 +1070,6 @@ output "virtual_machine_id" {
 output "virtual_machine_name" {
   description = "Name of the virtual machine"
   value       = azurerm_linux_virtual_machine.this.name
-}
-
-output "network_interface_id" {
-  description = "ID of the network interface"
-  value       = azurerm_network_interface.this.id
-}
-
-output "ssh_connection_command" {
-  description = "SSH command to connect to the virtual machine"
-  value       = "ssh -i ${var.vm.ssh_key_path} ${var.vm.admin_user}@${azurerm_public_ip.this.ip_address}"
 }
 ```
 
@@ -1068,6 +1089,11 @@ terraform {
 provider "azurerm" {
   features {}
 }
+
+# resource "azurerm_resource_group" "imported" {
+#   name     = "new_resource"
+#   location = "israelcentral"
+# }
 
 
 module "resource_group" {
@@ -1096,18 +1122,21 @@ module "network" {
     name      = var.network_security_group.name
     rule_name = "ssh-rule"
   }
+
+  public_ip         = var.public_ip
+  network_interface = var.network_interface
 }
 
 
 module "vm" {
-  source              = "./modules/vm"
-  resource_group_name = module.resource_group.resource_group_name
-  location            = module.resource_group.resource_group_location
-  subnet_id           = module.network.subnet_id
-  tags                = var.common_tags
-  vm                  = var.virtual_machine
+  source               = "./modules/vm"
+  resource_group_name  = module.resource_group.resource_group_name
+  location             = module.resource_group.resource_group_location
+  subnet_id            = module.network.subnet_id
+  tags                 = var.common_tags
+  vm                   = var.virtual_machine
+  network_interface_id = module.network.network_interface_id
 }
-
 ```
 
 variables.tf
@@ -1243,7 +1272,7 @@ output "resource_group_name" {
 
 output "public_ip_address" {
   description = "Public IP address of the virtual machine"
-  value       = module.vm.public_ip_address
+  value       = module.network.public_ip_address
 }
 
 output "virtual_machine_id" {
@@ -1258,7 +1287,7 @@ output "virtual_machine_name" {
 
 output "ssh_connection_command" {
   description = "SSH command to connect to the virtual machine"
-  value       = module.vm.ssh_connection_command
+  value       = "ssh -i ${var.virtual_machine.ssh_key_path} ${var.virtual_machine.admin_user}@${module.network.public_ip_address}"
 }
 ```
 
@@ -1390,3 +1419,52 @@ Why Use Remote State?
 
 
 ## Task 6 – Advanced Practice: Import and Cleanup 
+
+### Create a Manual Resource in Azure
+```bash
+az group create --name imported-rg --location westeurope
+```
+
+- get SUB_ID to fill dynamicaly into the main.tf
+```bash
+SUB_ID=$(az account show --query id -o tsv | tr -d '\r\n')
+```
+
+- create main.tf file with the 'SUB_ID'
+```bash
+cd ..
+mkdir imported-rg
+cd imported-rg
+cat <<EOF > main.tf
+provider "azurerm" {
+  features {}
+  subscription_id = "$SUB_ID"
+}
+
+resource "azurerm_resource_group" "imported" {
+  name     = "imported-rg"
+  location = "westeurope"
+}
+EOF
+```
+
+### Initialize and import
+```bash
+terraform init
+terraform import azurerm_resource_group.imported "/subscriptions/$SUB_ID/resourceGroups/imported-rg"
+```
+
+### Result:
+```bash
+Import successful!
+
+The resources that were imported are shown above. These resources are now in
+your Terraform state and will henceforth be managed by Terraform.
+```
+
+### Destroy all deployed resources using `terraform destroy` and verify deletion in the Azure Portal.
+```bash
+terraform destroy
+```
+- Verifed and it deleted.
+
