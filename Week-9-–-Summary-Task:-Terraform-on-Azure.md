@@ -61,7 +61,7 @@ jobs:
           echo "Backend storage is ready for Terraform."
 ```
 
-## Step 4, 5 – Apply Infrastructure and Healthcheck Script 
+## Step 4 – Apply Infrastructure
 
 ![image](https://github.com/user-attachments/assets/0bc905fd-5f14-4160-ac64-5d2e57246451)
 
@@ -163,7 +163,7 @@ jobs:
 
 
 
-Step 6 – Automatic Deployment (Optional)
+Step 5,6 – Healthcheck Script and Automatic Deployment (Optional)
 
 ```
 name: Deploy to Azure VM Task8
