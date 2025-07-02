@@ -1422,7 +1422,7 @@ Why Use Remote State?
 
 ### Create a Manual Resource in Azure
 ```bash
-az group create --name imported-rg --location westeurope
+az group create --name new_resource --location israelcentral
 ```
 
 - get SUB_ID to fill dynamicaly into the main.tf
@@ -1474,4 +1474,7 @@ terraform destroy
 
 ![image](https://github.com/user-attachments/assets/6a97f8f6-5885-401b-9a78-cc2315d35c90)
 
+- verify deletion in the Azure Portal:
+
+![image](https://github.com/user-attachments/assets/b17d8b7c-6e3d-4539-966e-96d94c654cab)
 
