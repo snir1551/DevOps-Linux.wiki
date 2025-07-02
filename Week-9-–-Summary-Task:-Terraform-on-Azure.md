@@ -63,6 +63,9 @@ jobs:
 
 ## Step 4, 5 – Apply Infrastructure and Healthcheck Script 
 
+![image](https://github.com/user-attachments/assets/0bc905fd-5f14-4160-ac64-5d2e57246451)
+
+
 ```
 name: Terraform Deploy Task9
 
