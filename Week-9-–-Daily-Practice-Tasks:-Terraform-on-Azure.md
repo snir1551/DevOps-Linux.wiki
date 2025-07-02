@@ -1437,13 +1437,17 @@ mkdir imported-rg
 cd imported-rg
 cat <<EOF > main.tf
 provider "azurerm" {
-  features {}
+  features {
+    resource_group {
+      prevent_deletion_if_contains_resources = false
+    }
+  }
   subscription_id = "$SUB_ID"
 }
 
 resource "azurerm_resource_group" "imported" {
-  name     = "imported-rg"
-  location = "westeurope"
+  name     = "new_resource"
+  location = "israelcentral"
 }
 EOF
 ```
@@ -1451,7 +1455,7 @@ EOF
 ### Initialize and import
 ```bash
 terraform init
-terraform import azurerm_resource_group.imported "/subscriptions/$SUB_ID/resourceGroups/imported-rg"
+terraform import azurerm_resource_group.imported "/subscriptions/$SUB_ID/resourceGroups/new_resource"
 ```
 
 ### Result:
@@ -1467,4 +1471,7 @@ your Terraform state and will henceforth be managed by Terraform.
 terraform destroy
 ```
 - Verifed and it deleted.
+
+![image](https://github.com/user-attachments/assets/6a97f8f6-5885-401b-9a78-cc2315d35c90)
+
 
