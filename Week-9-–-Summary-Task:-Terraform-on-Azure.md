@@ -1,9 +1,39 @@
-## Step 1 – 2
+This project demonstrates how to provision and manage real-world infrastructure on **Microsoft Azure** using **Terraform**, following Infrastructure as Code (IaC) best practices. The solution includes networking, VM provisioning, remote backend configuration, CI/CD automation with GitHub Actions, and post-deployment health checks.
 
-created in https://github.com/snir1551/DevOps-Linux/wiki/Week-9-%E2%80%93-Daily-Practice-Tasks:-Terraform-on-Azure
+## Project Goals
+
+- Use Terraform to provision a complete infrastructure on Azure.
+- Configure remote state management with an Azure Storage Account.
+- Automate deployment and testing with GitHub Actions workflows.
+- Run app on an Azure VM using Docker Compose.
+- Document and log the full provisioning process.
 
 
-## Step 3 – Configure Remote State 
+## Project Structure
+
+
+## Steps Overview
+
+### Step 1–2: Initialize Project and Define Infrastructure
+
+- Created modules for:
+  - Virtual Network (VNet)
+  - Subnet
+  - Network Security Group (NSG)
+  - Public IP
+  - Linux VM with SSH access
+
+Full definition in `main.tf`, `variables.tf`, and `outputs.tf`.
+
+[Project Wiki for Task 1–2](https://github.com/snir1551/DevOps-Linux/wiki/Week-9-%E2%80%93-Daily-Practice-Tasks:-Terraform-on-Azure)
+
+
+### Step 3 – Configure Remote State 
+
+- Resource Group (`mtc-resources`)
+- Storage Account (`mtcstatetf`)
+- Container (`tfstate`)
+
 
 ```
 name: Terraform Backend Setup
@@ -61,7 +91,16 @@ jobs:
           echo "Backend storage is ready for Terraform."
 ```
 
-## Step 4 – Apply Infrastructure
+### Step 4 – Apply Infrastructure
+
+Used `terraform apply` via GitHub Actions (`Terraform Deploy Task9`):
+
+- Automatically writes SSH key
+- Initializes and applies Terraform
+- Imports existing resource group if needed
+- Outputs the VM's public IP for next steps
+
+Output is consumed by other workflows via `workflow_call`.
 
 ![image](https://github.com/user-attachments/assets/0bc905fd-5f14-4160-ac64-5d2e57246451)
 
@@ -163,7 +202,17 @@ jobs:
 
 
 
-Step 5,6 – Healthcheck Script and Automatic Deployment (Optional)
+### Step 5,6 – Healthcheck Script and Automatic Deployment (Optional)
+
+`Deploy to Azure VM` GitHub Action:
+
+- Cleans Docker environment on VM
+- Copies app files using `rsync`
+- Spins up services using `docker-compose up -d --build`
+- Verifies container health
+- Uploads logs from Azure VM for review
+
+Technologies: **Node.js**, **MongoDB**, **Docker Compose**
 
 ```
 name: Deploy to Azure VM Task8
@@ -263,7 +312,12 @@ jobs:
 
 ```
 
-Step 7 – Logging and Documentation 
+### Step 7 – Logging and Documentation 
+
+All Terraform commands (`init`, `plan`, `apply`) are logged automatically into:
+
+- `deployment_log.md`
+
 
 ```
 ```
