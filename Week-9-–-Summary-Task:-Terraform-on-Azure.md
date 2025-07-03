@@ -690,6 +690,12 @@ jobs:
 
 ```
 
+#### Screenshot of the result:
+
+![image](https://github.com/user-attachments/assets/5d1d55d8-8a90-44e6-b8e8-7cb971ef2726)
+
+
+
 
 ### Step 7 – Logging and Documentation 
 
@@ -699,6 +705,94 @@ All Terraform commands (`init`, `plan`, `apply`) are logged automatically into:
 
 
 ```
+terraform init
+
+Initializing Terraform...
+
+Initializing the backend...
+Successfully configured the backend "azurerm"!
+Terraform will automatically use this backend unless the backend configuration changes.
+
+Initializing modules...
+- network in modules/network
+- resource_group in modules/resource_group
+- vm in modules/vm
+
+Initializing provider plugins...
+Finding hashicorp/azurerm versions matching "~> 3.0"...
+Installing hashicorp/azurerm v3.117.1...
+Installed hashicorp/azurerm v3.117.1 (signed by HashiCorp)
+
+Terraform has created a lock file `.terraform.lock.hcl` to record the provider selections it made above.
+Include this file in your version control repository to guarantee consistent provider selections in future runs.
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform.
+Try running `terraform plan` to see any changes required for your infrastructure.
+
+If you ever set or change modules or backend configuration, rerun `terraform init`.
+Other commands will remind you if reinitialization is necessary.
+
+---
+
+terraform apply
+
+Applying Terraform configuration...
+Acquiring state lock. This may take a few moments...
+
+Refreshing state:
+- module.resource_group.azurerm_resource_group.this
+- module.network.azurerm_network_security_group.this
+- module.network.azurerm_virtual_network.this
+- module.network.azurerm_public_ip.this
+- module.network.azurerm_subnet.this
+- module.network.azurerm_network_security_rule.this
+- module.network.azurerm_subnet_network_security_group_association.this
+- module.network.azurerm_network_interface.this
+- module.vm.azurerm_linux_virtual_machine.this
+
+Terraform execution plan:
+
+Resource actions:
+~ Update in-place
+
+Resources to modify:
+- module.vm.azurerm_linux_virtual_machine.this
+
+Details of modification:
+  identity block will be removed:
+    - identity_ids: []
+    - principal_id: "24b72eeb-2c65-4acb-946f-be0e6ee7c4ca"
+    - tenant_id: "485d9998-0bfe-4500-89f1-6d8e49183499"
+    - type: "SystemAssigned"
+
+Plan summary:
+- 0 resources to add
+- 1 resource to change
+- 0 resources to destroy
+
+Applying changes:
+- module.vm.azurerm_linux_virtual_machine.this: Modifying...
+- module.vm.azurerm_linux_virtual_machine.this: Modifications complete after 23s
+
+Releasing state lock. This may take a few moments...
+
+Apply complete!
+- Resources: 0 added, 1 changed, 0 destroyed.
+
+Outputs:
+- public_ip_address = "51.4.113.244"
+- resource_group_name = "mtc-resources"
+- ssh_connection_command = "ssh azureuser@51.4.113.244"
+- virtual_machine_id = "/subscriptions/f9f71262-67c6-48a1-ad2f-75ed5b29135b/resourceGroups/mtc-resources/providers/Microsoft.Compute/virtualMachines/mtc-vm"
+- virtual_machine_name = "mtc-vm"
+
+---
+
+terraform output
+
+Public IP from Terraform: 51.4.113.244
 ```
 
 
