@@ -472,4 +472,92 @@ Creating multiple subnets **does not mean you must create multiple VMs**. You ca
 > Subnets are essential for IP allocation and segmentation, but you only need to deploy VMs where and when needed.
 
 
+---
+
+## 💸 How to Create the Cheapest VM in Azure (With Public Access)
+
+To create the **cheapest virtual machine** in Azure **with public SSH access**, follow these minimal steps:
+
+### ✅ Recommended Configuration:
+
+| Setting   | Value          | Reason                         |
+| --------- | -------------- | ------------------------------ |
+| VM Size   | `Standard_B1s` | One of the cheapest available  |
+| OS Image  | `UbuntuLTS`    | Lightweight, no licensing cost |
+| Public IP | ✅ Yes          | For remote SSH access          |
+| NSG       | ✅ Yes          | To allow SSH port (22)         |
+
+### 🧾 Full CLI Example:
+
+```bash
+# Create resource group
+az group create --name cheap-rg --location israelcentral
+
+# Create virtual network with subnet
+az network vnet create \
+  --name cheap-vnet \
+  --resource-group cheap-rg \
+  --subnet-name cheap-subnet
+
+# Create public IP
+az network public-ip create \
+  --name cheap-ip \
+  --resource-group cheap-rg
+
+# Create Network Security Group and open SSH
+az network nsg create \
+  --name cheap-nsg \
+  --resource-group cheap-rg
+
+az network nsg rule create \
+  --nsg-name cheap-nsg \
+  --resource-group cheap-rg \
+  --name allow-ssh \
+  --priority 1000 \
+  --access Allow \
+  --protocol Tcp \
+  --direction Inbound \
+  --source-address-prefixes '*' \
+  --source-port-ranges '*' \
+  --destination-address-prefixes '*' \
+  --destination-port-ranges 22
+
+# Create NIC with public IP and NSG
+az network nic create \
+  --name cheap-nic \
+  --resource-group cheap-rg \
+  --vnet-name cheap-vnet \
+  --subnet cheap-subnet \
+  --network-security-group cheap-nsg \
+  --public-ip-address cheap-ip
+
+# Create VM
+az vm create \
+  --name cheap-vm \
+  --resource-group cheap-rg \
+  --nics cheap-nic \
+  --image Ubuntu2204 \
+  --size Standard_B1s \
+  --admin-username azureuser \
+  --generate-ssh-keys
+```
+
+### 💡 Notes:
+
+- Public IP + NSG is required for remote SSH access.
+- NSG allows only port 22; you can customize for web ports (80/443) if needed.
+- `Standard_B1s` is among the cheapest sizes but still allows public access.
+
+> ✅ This is the minimal, cheapest setup that gives you a fully public, SSH-accessible VM on Azure.
+
+
+### 🔍 How to See Available Images in a Specific Region (e.g. Israel)
+
+To check what image aliases or versions are available in a specific region like `israelcentral`, run:
+
+```bash
+az vm image list --location israelcentral --output table
+```
+
+This command will show you the list of **popular image aliases** (like `Ubuntu2204`, `Debian11`, etc.) that are available in that location. It helps you quickly pick an image without specifying a full URN.
 
