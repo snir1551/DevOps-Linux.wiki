@@ -1,4 +1,4 @@
-# Kubernetes Service – Full Summary and Explanation
+# Service In Kubernetes
 
 ## ⭐ What Is a Service?
 
