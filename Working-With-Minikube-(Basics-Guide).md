@@ -1,4 +1,4 @@
-# Working With Minikube (Basics Guide)
+# Kubernetes + Minikube Full Guide
 
 ## 1. Start Minikube
 
@@ -6,7 +6,7 @@
 minikube start --driver=docker
 ```
 
-Verify the cluster is running:
+Check nodes:
 
 ```
 kubectl get nodes
@@ -16,19 +16,19 @@ kubectl get nodes
 
 ## 2. Viewing Cluster Resources
 
-List all pods:
+List pods:
 
 ```
 kubectl get pods
 ```
 
-List all namespaces:
+List namespaces:
 
 ```
 kubectl get namespaces
 ```
 
-List all services:
+List services:
 
 ```
 kubectl get svc
@@ -36,7 +36,7 @@ kubectl get svc
 
 ---
 
-## 3. Running Your First Pod
+## 3. Running a Simple Pod
 
 Run an nginx pod:
 
@@ -44,105 +44,41 @@ Run an nginx pod:
 kubectl run hello --image=nginx --port=80
 ```
 
-Check pod status:
+Check pods:
 
 ```
 kubectl get pods
+```
+
+Delete the pod:
+
+```
+kubectl delete pod hello
 ```
 
 ---
 
 ## 4. Exposing a Pod With a Service
 
-Expose the `hello` pod:
+Expose the pod:
 
 ```
 kubectl expose pod hello --type=NodePort --port=80
 ```
 
-Check the service:
+Check services:
 
 ```
 kubectl get svc
 ```
 
-Open the service in browser:
+Open in browser:
 
 ```
 minikube service hello --url
 ```
 
----
-
-## 5. Creating a Deployment (YAML)
-
-Apply deployment:
-
-```
-kubectl apply -f myapp-deployment.yaml
-```
-
-Apply service:
-
-```
-kubectl apply -f myapp-service.yaml
-```
-
-Check resources:
-
-```
-kubectl get deployments
-kubectl get pods
-kubectl get svc
-```
-
----
-
-## 6. Deleting Resources
-
-Delete a pod:
-
-```
-kubectl delete pod hello
-```
-
-Delete a deployment:
-
-```
-kubectl delete deployment myapp
-```
-
-Delete a service:
-
-```
-kubectl delete svc myapp-service
-```
-
-Delete everything in the namespace:
-
-```
-kubectl delete all --all
-```
-
----
-
-## 7. Checking Existing Services
-
-List all services:
-
-```
-kubectl get svc
-```
-
-Example output:
-
-```
-NAME             TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
-hello            NodePort    10.96.120.55    <none>        80:31234/TCP   10m
-myapp-service    NodePort    10.96.34.12     <none>        80:30080/TCP   5m
-```
-
-Delete a specific service:
+Delete service:
 
 ```
 kubectl delete svc hello
@@ -150,7 +86,79 @@ kubectl delete svc hello
 
 ---
 
-## 8. Switching Between Minikube and AKS
+## 5. Creating a Deployment (YAML)
+
+### Create `myapp-deployment.yaml`:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp-deployment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: myapp
+  template:
+    metadata:
+      labels:
+        app: myapp
+    spec:
+      containers:
+        - name: myapp-container
+          image: myapp:latest
+          ports:
+            - containerPort: 80
+```
+
+> Replace `myapp:latest` with `nginx:1.27` if you don’t have your own image.
+
+### Apply:
+
+```
+kubectl apply -f myapp-deployment.yaml
+```
+
+### Check:
+
+```
+kubectl get deployments
+kubectl get pods
+kubectl describe deployment myapp-deployment
+```
+
+### Delete:
+
+```
+kubectl delete deployment myapp-deployment
+```
+
+---
+
+## 6. Deleting Resources (General)
+
+Delete pod:
+
+```
+kubectl delete pod <name>
+```
+
+Delete service:
+
+```
+kubectl delete svc <name>
+```
+
+Delete all:
+
+```
+kubectl delete all --all
+```
+
+---
+
+## 7. Switching Between Minikube and AKS
 
 View contexts:
 
@@ -170,7 +178,7 @@ Switch to AKS:
 kubectl config use-context aks-cluster-dev
 ```
 
-Check the current context:
+Check current:
 
 ```
 kubectl config current-context
@@ -178,51 +186,37 @@ kubectl config current-context
 
 ---
 
-## 9. Stopping and Resetting Minikube
-
-Stop cluster:
+## 8. Stopping / Resetting Minikube
 
 ```
 minikube stop
-```
-
-Delete Minikube:
-
-```
 minikube delete
 ```
 
-
-
-
-
-
+---
 
 # Kubernetes Deployment – Full Summary
 
 ## 📦 What Is a Deployment?
 
-A **Deployment** manages Pods in Kubernetes.  
-It provides:
+A Deployment manages Pods in Kubernetes:
 
-- Creation and management of Pods
-- Maintaining a desired number of replicas
-- Self-healing (if a Pod dies, a new one is created)
-- Rolling updates (update without downtime)
-- Rollbacks (go back to previous version easily)
+- Manages creation and restart of Pods  
+- Maintains replica count  
+- Self-healing  
+- Rolling updates  
+- Rollbacks  
 
 ---
 
 ## 🧩 Deployment Structure
 
-### 1. `apiVersion` and `kind`
+### 1. `apiVersion` + `kind`
 
 ```
 apiVersion: apps/v1
 kind: Deployment
 ```
-
-Defines the object type: a Deployment.
 
 ---
 
@@ -233,15 +227,13 @@ metadata:
   name: myapp-deployment
 ```
 
-This is the **name of the Deployment**, not the Pod name and not the label.
+This is the **Deployment name**.
 
 ---
 
 ### 3. `spec`
 
-The core of the Deployment.
-
-#### ✔ `replicas`
+#### ✔ replicas
 
 ```
 replicas: 2
@@ -251,7 +243,7 @@ How many Pods to run.
 
 ---
 
-#### ✔ `selector`
+#### ✔ selector
 
 ```
 selector:
@@ -259,16 +251,14 @@ selector:
     app: myapp
 ```
 
-Defines **which Pods belong to this Deployment**.  
-Any Pod containing the label `app: myapp` will be managed by it.
-
-**Must match the labels in the template.**
+Tells Kubernetes which Pods belong to the Deployment.  
+Must match template labels.
 
 ---
 
-#### ✔ `template`
+#### ✔ template
 
-Defines **how Pods should be created**.
+Defines **how Pods are created**:
 
 ```
 template:
@@ -283,54 +273,43 @@ template:
           - containerPort: 80
 ```
 
-##### The template contains:
+### Template contains:
 
-### 🟦 A) `metadata.labels`
+#### 🟦 metadata.labels  
+Must match the selector.
 
-Labels that Kubernetes uses to identify Pods.  
-These labels must match the selector.
+#### 🟩 spec  
+Defines the Pod:
 
-### 🟩 B) `spec` (Pod spec)
-
-Defines what runs inside the Pod:
-
-- containers
-- image
-- ports
-- environment variables (env)
-- resources (CPU / memory)
-- readiness & liveness probes
-- volumes
-- commands/args
-- securityContext
-- initContainers
-- affinity / tolerations
-- service account
-- and more…
-
-This is the **recipe** for building Pods.
+- containers  
+- image  
+- ports  
+- env  
+- resources  
+- probes  
+- volumes  
+- security  
+- initContainers  
+- affinity / tolerations  
+- etc.
 
 ---
 
-## 🧠 Why Do We Need Both `selector` and `template`?
-
-Because:
+## 🧠 Why Both `selector` and `template`?
 
 - `selector` = which Pods to manage  
-- `template` = how to create the Pods  
+- `template` = how to create those Pods  
 
-If they don’t match →  
-the Deployment doesn't recognize its own Pods →  
-Kubernetes may keep creating Pods endlessly.
+If they don’t match → Deployment doesn’t recognize its own Pods.
 
 ---
 
 ## 🔍 Deployment Behavior
 
-- If a Pod fails → a new one is created  
-- Updating the image → triggers a rolling update  
-- Changing replicas → scales Pods up/down  
-- Rollback example:
+- Self-healing  
+- Rolling updates  
+- Scaling  
+- Rollbacks:
 
 ```
 kubectl rollout undo deployment myapp-deployment
@@ -344,7 +323,7 @@ kubectl rollout undo deployment myapp-deployment
 kubectl apply -f myapp-deployment.yaml
 ```
 
-Check status:
+Check:
 
 ```
 kubectl get deployments
@@ -360,15 +339,13 @@ kubectl describe deployment myapp-deployment
 kubectl delete deployment myapp-deployment
 ```
 
-All Pods created by it will be removed automatically.
-
 ---
 
-## TL;DR (Short Version)
+## TL;DR
 
-- Deployment = Pod manager
-- selector = which Pods belong to it
-- template = how Pods should look
-- Labels in template **must match** selector
-- metadata.name = Deployment name (does **not** need to match label)
-- template.spec = container configs (image, ports, env…)
+- Deployment = Pod manager  
+- selector = which Pods belong to it  
+- template = how Pods look  
+- labels in template **must match** selector  
+- metadata.name != label  
+- template.spec = containers, ports, env, etc.  
